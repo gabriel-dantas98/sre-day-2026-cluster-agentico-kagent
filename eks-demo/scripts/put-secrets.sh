@@ -55,38 +55,48 @@ put_secure() {
 echo "região: $REGION  perfil: ${AWS_PROFILE:-default}"
 echo "os valores não aparecem no terminal. evite colar a chave em chat."
 echo
+echo "OPENAI_API_KEY / ANTHROPIC_API_KEY no ambiente, se definidos, são usados sem prompt."
+echo
 
 prompt_key=""
-printf "OpenAI API key (entrada oculta): "
-IFS= read -r -s prompt_key
-printf '\n'
-if [ -z "$prompt_key" ]; then
-  echo "chave OpenAI vazia; abortando (nada foi gravado)." >&2
-  exit 1
+if [ -n "${OPENAI_API_KEY:-}" ]; then
+  put_secure "$OPENAI_NAME" "$OPENAI_API_KEY"
+else
+  printf "OpenAI API key (entrada oculta): "
+  IFS= read -r -s prompt_key
+  printf '\n'
+  if [ -z "$prompt_key" ]; then
+    echo "chave OpenAI vazia; abortando (nada foi gravado)." >&2
+    exit 1
+  fi
+  put_secure "$OPENAI_NAME" "$prompt_key"
+  prompt_key=""
+  unset prompt_key
 fi
-put_secure "$OPENAI_NAME" "$prompt_key"
-prompt_key=""
-unset prompt_key
 
-printf "Também gravar a chave Anthropic em %s? [y/N] " "$ANTHROPIC_NAME"
-IFS= read -r ans
-case "$ans" in
-  y|Y|s|S|sim|yes)
-    printf "Anthropic API key (entrada oculta): "
-    IFS= read -r -s prompt_key
-    printf '\n'
-    if [ -z "$prompt_key" ]; then
-      echo "vazia; Anthropic não foi gravada." >&2
-    else
-      put_secure "$ANTHROPIC_NAME" "$prompt_key"
-    fi
-    prompt_key=""
-    unset prompt_key
-    ;;
-  *)
-    echo "Anthropic pulada."
-    ;;
-esac
+if [ -n "${ANTHROPIC_API_KEY:-}" ]; then
+  put_secure "$ANTHROPIC_NAME" "$ANTHROPIC_API_KEY"
+else
+  printf "Também gravar a chave Anthropic em %s? [y/N] " "$ANTHROPIC_NAME"
+  IFS= read -r ans
+  case "$ans" in
+    y|Y|s|S|sim|yes)
+      printf "Anthropic API key (entrada oculta): "
+      IFS= read -r -s prompt_key
+      printf '\n'
+      if [ -z "$prompt_key" ]; then
+        echo "vazia; Anthropic não foi gravada." >&2
+      else
+        put_secure "$ANTHROPIC_NAME" "$prompt_key"
+      fi
+      prompt_key=""
+      unset prompt_key
+      ;;
+    *)
+      echo "Anthropic pulada."
+      ;;
+  esac
+fi
 
 echo
 echo "conferência (só metadados):"
