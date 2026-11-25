@@ -50,7 +50,7 @@ flowchart TB
   BD -->|k8s get/logs/events| TS
   PL -->|leitura + rollout/patch/scale<br/>requireApproval| TS
   OBS --> TS
-  OBS -.->|opcional, precisa token| GF
+  OBS -->|Grafana MCP, basic auth in-cluster| GF
   SJ --> RAG
 
   SRE -->|subAgent.templateRef<br/>mesmo Actor, não A2A| K8S[template k8s-agent]
@@ -66,12 +66,12 @@ flowchart TB
 ## Passos (um por vez no palco)
 
 1. **Mostrar o cluster.** EKS Auto Mode, Ingress ALB, External Secrets, ExternalDNS, kube-prometheus-stack, OTel, Langfuse. É a plataforma do `eks-demo/`. Sem isso, o resto não aparece.
-2. **Dois vendors.** `demo/02-modelconfigs/`: OpenAI (`kagent-openai`, já via ESO) e Anthropic (`kagent-anthropic`, ExternalSecret no mesmo padrão). Sem valores de chave nos YAML. O harness da talk é o `kagent` (declarativo). Harnesses `claude`/`codex` existem no 1.0, mas no `claude` a lista de tools **não estreita** o servidor.
+2. **Dois vendors.** `demo/02-modelconfigs/`: OpenAI (`kagent-openai`) e Anthropic (`kagent-anthropic`), ambos via ESO a partir do **SSM Parameter Store** (`/sre-day/kagent/*`, SecureString). Grave as chaves com `./scripts/put-secrets.sh`. Sem valores nos YAML. O harness da talk é o `kagent` (declarativo). Harnesses `claude`/`codex` existem no 1.0, mas no `claude` a lista de tools **não estreita** o servidor.
 3. **Persona bug-developer.** Agente básico, modelo Claude, só leitura (`k8s_get_*`, logs, eventos). Diagnostica, não mexe.
 4. **Persona plantonista.** Mais tools: leitura + `k8s_rollout`, `k8s_patch_resource`, `k8s_scale`, apply/create, com `requireApproval: true` nas escritas (HITL). Duas bindings no mesmo `RemoteMCPServer` — válido no harness `kagent`, rejeitado no `claude`/`codex`.
-5. **Persona SRE Observability.** PromQL do `kagent-tool-server` e, se houver token, Grafana MCP oficial (`RemoteMCPServer`, o chart contrib ainda usa a kind `ToolServer` removida). Langfuse é o backend de traces da plataforma, não um MCP.
+5. **Persona SRE Observability.** PromQL do `kagent-tool-server` e Grafana MCP oficial (`RemoteMCPServer`; o chart contrib ainda usa a kind `ToolServer` removida). O MCP fala com o Grafana **só in-cluster** (`ClusterIP`) e autentica com basic auth (`admin-user` / `admin-password` do Secret que o próprio chart `kube-prometheus-stack` já gera). Não dá para chamar a API do Grafana sem credencial; não pedimos um token manual. Langfuse é o backend de traces da plataforma, não um MCP.
 6. **Especialistas como agent-as-tool.** No 1.0 **não há** mais os subcharts `k8s-agent` / `observability-agent`. Recriamos os templates e o Agent `sre` os chama com `subAgent.templateRef`. Isso roda **dentro do Actor do pai**, um nível só. `subAgent.agentRef` (A2A entre agentes) **não está na API servida**.
-7. **Agente externo via A2A, e Cursor/ACP.** Candidato real: imagem oficial `byoa2a` ou um ADK empacotado com `KAgentApp`, no harness `byo` (gRPC na porta 80 + `/readyz:8081`, digest obrigatório). Samples A2A em JSON-RPC **não** encaixam sem adapter. Cursor CLI fala ACP (`agent acp`); o 1.0 **não** tem o `AgentHarness` 0.x com shim ACP. Sem adapter nosso, **não é número de 02/12**. Detalhes: `demo/07-a2a-external/README.md`.
+7. **Agente externo via A2A, e Cursor/ACP.** Recomendação para 02/12: imagem oficial `byoa2a` (contrato gRPC A2A, eco fixo — número garantido no palco). Caminho de uso real em seguida: Google ADK + `kagent-adk` / `KAgentApp` (esqueleto em `demo/07-a2a-external/adk-visitor/`). Samples A2A em JSON-RPC (LangGraph/CrewAI, a2aproject) **não** encaixam sem adapter. Cursor CLI fala ACP (`agent acp`); o 1.0 **não** tem o `AgentHarness` 0.x com shim ACP. Sem adapter nosso, **não é número de 02/12**. Detalhes e ranking: `demo/07-a2a-external/README.md`.
 8. **São Jerônimo.** RAG enxuto: MCP lexical (`search_runbooks`) + ConfigMap de runbooks. Troca futura por pgvector/Qdrant mantém a mesma tool. É um Agent chamável em A2A; os outros o usam via `templateRef`, não via A2A agente-a-agente.
 
 ## Mini eval (5 ações)
@@ -105,9 +105,11 @@ kubectl apply -f demo/08-sao-jeronimo/deploy.yaml -f demo/08-sao-jeronimo/remote
 kubectl apply -f demo/03-bug-developer/ -f demo/04-plantonista/
 kubectl apply -f demo/05-sre-observability/ -f demo/06-specialists-as-tools/
 kubectl apply -f demo/08-sao-jeronimo/template.yaml
+# passo 7 (quando a imagem byoa2a estiver pinada por digest):
+#   preencher REPLACE_IMAGE_DIGEST em demo/07-a2a-external/byo-harness.yaml.tmpl e aplicar
 ```
 
-O Grafana MCP (passo 5) só lista tools se existir o Secret `observability/grafana-mcp` com `service_account_token`. Sem ele, a persona ainda tem PromQL.
+O Grafana MCP (passo 5) lê o Secret `observability/kube-prometheus-stack-grafana` (`admin-user` / `admin-password`) que o chart já cria. Não crie um token de service account à mão. A API do Grafana **não** aceita chamada anônima ([auth do MCP](https://grafana.com/docs/grafana/latest/ai-tools/mcp/configure/authentication/)); basic auth do admin é o caminho mais enxuto para um dia de demo. Upgrade: um Job (ou o provider Terraform do Grafana, depois do chart) mint um token de service account mais estreito e entrega num Secret / `GRAFANA_SERVICE_ACCOUNT_TOKEN`. Sem o Secret do chart, a persona ainda tem PromQL.
 
 ## Fontes (1.0)
 

@@ -45,14 +45,14 @@ flowchart TB
     OTEL -.->|opcional| TEMPO[Tempo]
     PROM --> GR
 
-    ESO -->|ClusterSecretStore| SM
-    ESO -->|ExternalSecret| SEC[Secret kagent-openai]
+    ESO -->|ClusterSecretStore| SSM
+    ESO -->|ExternalSecret| SEC[Secrets kagent-openai / kagent-anthropic]
     SEC --> CTRL
     EDNS --> R53
   end
 
   subgraph aws [AWS]
-    SM[Secrets Manager<br/>sre-day/kagent/openai]
+    SSM[SSM Parameter Store<br/>/sre-day/kagent/*]
     S3[S3 Langfuse]
     LF --> PG[(Postgres in-cluster)]
     LF --> CH[(ClickHouse in-cluster)]
@@ -67,15 +67,15 @@ Pod Identity (não IRSA) autentica External Secrets, ExternalDNS e o Langfuse no
 
 ## O que o Gabs precisa fornecer
 
-1. Credenciais AWS da conta **gabsdevops** (perfil CLI ou env), com permissão para EKS, VPC, IAM, S3, ACM, Route53 e Secrets Manager.
+1. Credenciais AWS da conta **gabsdevops** (perfil CLI ou env), com permissão para EKS, VPC, IAM, S3, ACM, Route53 e SSM Parameter Store (`ssm:PutParameter` / `ssm:GetParameter*` em `/sre-day/*`, e `kms:Decrypt` na chave gerenciada `alias/aws/ssm`).
 2. Uma zona pública no Route53 e o nome do domínio (ex.: `sreday.seudominio.com`), se quiser HTTPS e DNS. Sem domínio, a plataforma sobe e as UIs ficam no `kubectl port-forward`.
-3. A chave da OpenAI **já criada** no Secrets Manager, só o nome no Terraform. Formato JSON:
+3. As chaves dos modelos no **SSM Parameter Store**, como `SecureString` (KMS padrão `alias/aws/ssm`). O valor é a chave crua, não JSON. Grave com o script (entrada oculta, o valor não é impresso):
 
-```json
-{ "OPENAI_API_KEY": "sk-..." }
+```bash
+AWS_PROFILE=gabsdevops AWS_REGION=us-east-1 ./scripts/put-secrets.sh
 ```
 
-Nome padrão: `sre-day/kagent/openai`. Terraform e este repositório não recebem o valor da chave.
+Parâmetros padrão: `/sre-day/kagent/openai` (obrigatório) e `/sre-day/kagent/anthropic` (opcional). Terraform e este repositório só recebem os **nomes** dos parâmetros, nunca o valor. Não usamos Secrets Manager nem Vault: o ESO lê o Parameter Store via Pod Identity.
 
 ## Versões (conferidas em 24/11/2026)
 
@@ -116,7 +116,8 @@ terraform init
 terraform apply -target=module.vpc -target=module.eks
 terraform apply
 aws eks update-kubeconfig --name sre-day-kagent --region us-east-1
-# crie o secret no Secrets Manager se ainda não existir
+# pode rodar antes ou depois do apply; precisa existir antes do install-kagent
+./scripts/put-secrets.sh
 ./scripts/install-kagent.sh
 # depois do primeiro login no Langfuse (org + projeto):
 LANGFUSE_PUBLIC_KEY=pk-... LANGFUSE_SECRET_KEY=sk-... ./scripts/configure-langfuse-otel.sh
@@ -145,7 +146,7 @@ Hipótese de demo: ~2× `m7g.2xlarge` (8 vCPU / 32 GiB) para aguentar ClickHouse
 | ALB (1, group sre-day) | 0,0225/h + LCU | ~0,03 |
 | IPv4 público (NAT + ENIs do ALB) | 0,005/h cada | ~0,015–0,025 |
 | EBS gp3 dos PVCs (dezenas de GB) | ~0,08/GB-mês | ~0,02–0,05 |
-| S3 + Secrets Manager + Route53 | mensal, irrelevante na hora | ~0,00 |
+| S3 + SSM Parameter Store + Route53 | mensal, irrelevante na hora | ~0,00 |
 | **Faixa mais provável, stack ociosa** | | **~0,95–1,50** |
 | Se o Auto Mode abrir 3 nós maiores | | **~1,80–2,50** |
 
@@ -157,7 +158,7 @@ Um dia de talk (~8 h) fica em torno de **US$ 8–20**. 24 h ligados: ~US$ 25–4
 ./scripts/teardown.sh   # pede para digitar "destroy"
 ```
 
-O script apaga os Ingress (para o Auto Mode derrubar o ALB), desinstala o kagent que a CLI instalou fora do state, e roda `terraform destroy`. Depois confira ALB, NAT, cluster e o bucket. O secret da OpenAI no Secrets Manager **não** é apagado.
+O script apaga os Ingress (para o Auto Mode derrubar o ALB), desinstala o kagent que a CLI instalou fora do state, e roda `terraform destroy`. Depois confira ALB, NAT, cluster e o bucket. Os parâmetros SSM em `/sre-day/kagent/*` **não** são apagados (você os criou com `put-secrets.sh`).
 
 ## Validação local (sem AWS)
 

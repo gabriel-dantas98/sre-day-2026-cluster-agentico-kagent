@@ -2,7 +2,8 @@ domain: ""
 enableDNS: false
 acmCertificateArn: ""
 region: us-east-1
-openaiSecretName: sre-day/kagent/openai
+openaiParameter: /sre-day/kagent/openai
+anthropicParameter: /sre-day/kagent/anthropic
 kagent:
   namespace: kagent
   secretName: kagent-openai

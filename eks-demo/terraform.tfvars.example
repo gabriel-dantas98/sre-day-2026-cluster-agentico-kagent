@@ -13,9 +13,10 @@ kubernetes_version = "1.37"
 domain_name     = ""
 route53_zone_id = ""
 
-# Existing Secrets Manager secret. Create it yourself; Terraform does not
-# write the key. JSON: {"OPENAI_API_KEY":"sk-..."}
-openai_secretsmanager_secret_name = "sre-day/kagent/openai"
+# SSM Parameter Store paths (raw key values, SecureString, default KMS).
+# Create them with ./scripts/put-secrets.sh — Terraform does not write the keys.
+openai_ssm_parameter     = "/sre-day/kagent/openai"
+anthropic_ssm_parameter  = "/sre-day/kagent/anthropic"
 
 enable_tempo     = false
 enable_helm_apps = true

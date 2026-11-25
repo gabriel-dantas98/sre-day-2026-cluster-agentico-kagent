@@ -12,7 +12,7 @@ A2A fica sempre ligado no kagent 1.0. Um bot (Slack Bolt, ou o exemplo antigo de
 http://kagent-controller.kagent.svc.cluster.local:8083/agents/<namespace>/<name>
 ```
 
-O token do Slack vai num Secret do cluster (de preferência via External Secrets, no mesmo Secrets Manager). Ninguém precisa expor o agente na internet se o bot rodar dentro do cluster.
+O token do Slack vai num Secret do cluster (de preferência via External Secrets, no mesmo SSM Parameter Store, prefixo `/sre-day/`). Ninguém precisa expor o agente na internet se o bot rodar dentro do cluster.
 
 A documentação 0.x ([slack-a2a](https://kagent.dev/docs/kagent/0.x/examples/slack-a2a/), [discord-a2a](https://kagent.dev/docs/kagent/0.x/examples/discord-a2a/)) descreve esse padrão. Trate-a como referência de arquitetura, não como manifesto copy-paste da 1.0.
 

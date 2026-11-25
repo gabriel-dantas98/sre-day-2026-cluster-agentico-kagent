@@ -2,7 +2,20 @@
 # O chart de contrib do kagent ainda declara a kind ToolServer (removida no 1.0);
 # por isso instalamos o servidor upstream e apontamos a URL.
 # Fonte: https://kagent.dev/docs/kagent/latest/reference/tools-ecosystem/
-# Token do Grafana: Secret grafana-mcp (chave service_account_token), nunca no git.
+#
+# Autenticação (escolha enxuta para a demo de 1 dia):
+# O MCP NÃO consegue chamar a API do Grafana sem credencial
+# (https://grafana.com/docs/grafana/latest/ai-tools/mcp/configure/authentication/).
+# Também não há auth "in-cluster" nativa (o Grafana não aceita o SA do pod
+# na API HTTP por padrão). O caminho mais simples e confiável é basic auth
+# com GRAFANA_USERNAME / GRAFANA_PASSWORD, lidos do Secret que o próprio
+# chart kube-prometheus-stack já gera (admin-user / admin-password).
+# Nenhum token manual, nenhum Job, nenhum provider Terraform extra.
+# A imagem 0.8.0 é antiga demais para basic auth (entrou no projeto no
+# PR grafana/mcp-grafana#259); pinamos 2.4.0.
+# Admin serve para um dia de demo. Upgrade: um Job (ou o Grafana Terraform
+# provider, after kube-prometheus-stack) cria um service account + token
+# mais estreito e entrega em GRAFANA_SERVICE_ACCOUNT_TOKEN.
 # Image tag pode ser pinada por digest no dia da talk.
 apiVersion: v1
 kind: ServiceAccount
@@ -31,7 +44,7 @@ spec:
       serviceAccountName: grafana-mcp
       containers:
         - name: mcp
-          image: ghcr.io/grafana/mcp-grafana:0.8.0
+          image: ghcr.io/grafana/mcp-grafana:2.4.0
           args:
             - --transport
             - streamable-http
@@ -40,12 +53,16 @@ spec:
           env:
             - name: GRAFANA_URL
               value: http://kube-prometheus-stack-grafana.observability.svc.cluster.local
-            - name: GRAFANA_SERVICE_ACCOUNT_TOKEN
+            - name: GRAFANA_USERNAME
               valueFrom:
                 secretKeyRef:
-                  name: grafana-mcp
-                  key: service_account_token
-                  optional: true
+                  name: kube-prometheus-stack-grafana
+                  key: admin-user
+            - name: GRAFANA_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: kube-prometheus-stack-grafana
+                  key: admin-password
           ports:
             - containerPort: 8000
               name: http
@@ -71,7 +88,7 @@ metadata:
   labels:
     sre-day.3dantas.dev/step: "05"
 spec:
-  description: Grafana official MCP (dashboards, datasources, Loki). Optional in the demo if the token Secret is missing.
+  description: Grafana official MCP (dashboards, datasources, Loki). Talks to the in-cluster Grafana with basic auth from the chart Secret.
   url: http://grafana-mcp.observability.svc.cluster.local:8000/mcp
   protocol: STREAMABLE_HTTP
   allowedNamespaces:

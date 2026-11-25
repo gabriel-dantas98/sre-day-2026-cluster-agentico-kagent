@@ -40,10 +40,27 @@ variable "route53_zone_id" {
   default     = ""
 }
 
-variable "openai_secretsmanager_secret_name" {
-  description = "Existing Secrets Manager secret name (not the value). Expected JSON: {\"OPENAI_API_KEY\":\"...\"}."
+variable "ssm_parameter_prefix" {
+  description = "SSM Parameter Store path prefix. ESO and Pod Identity are scoped to this prefix (SecureString, default AWS KMS key). Must start with /."
   type        = string
-  default     = "sre-day/kagent/openai"
+  default     = "/sre-day"
+
+  validation {
+    condition     = startswith(var.ssm_parameter_prefix, "/")
+    error_message = "ssm_parameter_prefix must start with / (example: /sre-day)."
+  }
+}
+
+variable "openai_ssm_parameter" {
+  description = "SSM parameter name for the OpenAI API key. Value is the raw key (not JSON). Created by scripts/put-secrets.sh."
+  type        = string
+  default     = "/sre-day/kagent/openai"
+}
+
+variable "anthropic_ssm_parameter" {
+  description = "SSM parameter name for the Anthropic API key. Value is the raw key (not JSON). Optional; created by scripts/put-secrets.sh."
+  type        = string
+  default     = "/sre-day/kagent/anthropic"
 }
 
 variable "enable_tempo" {

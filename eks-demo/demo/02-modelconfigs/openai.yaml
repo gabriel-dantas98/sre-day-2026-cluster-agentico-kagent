@@ -1,6 +1,6 @@
 # ModelConfig OpenAI / Codex. A chave NÃO entra neste arquivo.
 # ExternalSecret da plataforma (charts/platform-extras) materializa o Secret
-# kagent-openai a partir do Secrets Manager (propriedade OPENAI_API_KEY).
+# kagent-openai a partir do SSM Parameter Store (/sre-day/kagent/openai, chave crua).
 # Fonte: https://kagent.dev/docs/kagent/latest/setup/model-providers/openai/
 apiVersion: api.kagent.dev/v1alpha3
 kind: ModelConfig

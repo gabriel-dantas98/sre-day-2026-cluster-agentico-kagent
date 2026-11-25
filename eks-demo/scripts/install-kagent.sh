@@ -20,7 +20,7 @@ for i in $(seq 1 60); do
   fi
   if [ "$i" -eq 60 ]; then
     echo "timed out waiting for kagent-openai."
-    echo "create the Secrets Manager secret (JSON key OPENAI_API_KEY) and retry." >&2
+    echo "rode ./scripts/put-secrets.sh (SSM SecureString /sre-day/kagent/openai) e confira o ExternalSecret kagent-openai." >&2
     exit 1
   fi
   sleep 5

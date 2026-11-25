@@ -1,5 +1,5 @@
-# Local chart: IngressClass (EKS Auto Mode ALB), Ingresses, ClusterSecretStore,
-# ExternalSecret for the kagent OpenAI key (name only, no values).
+# Local chart: IngressClass (EKS Auto Mode ALB), Ingresses, ClusterSecretStore
+# (SSM Parameter Store) and ExternalSecrets for the kagent keys (names only, no values).
 resource "helm_release" "platform_extras" {
   count = var.enable_helm_apps ? 1 : 0
 
@@ -12,11 +12,12 @@ resource "helm_release" "platform_extras" {
 
   values = [
     yamlencode({
-      domain            = var.domain_name
-      enableDNS         = local.enable_dns
-      acmCertificateArn = try(aws_acm_certificate_validation.demo[0].certificate_arn, "")
-      region            = var.region
-      openaiSecretName  = var.openai_secretsmanager_secret_name
+      domain             = var.domain_name
+      enableDNS          = local.enable_dns
+      acmCertificateArn  = try(aws_acm_certificate_validation.demo[0].certificate_arn, "")
+      region             = var.region
+      openaiParameter    = var.openai_ssm_parameter
+      anthropicParameter = var.anthropic_ssm_parameter
       kagent = {
         namespace   = local.namespaces.kagent
         secretName  = local.kagent_openai_secret_name

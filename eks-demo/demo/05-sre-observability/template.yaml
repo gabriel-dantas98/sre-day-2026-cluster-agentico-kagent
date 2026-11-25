@@ -1,4 +1,4 @@
-# Persona "SRE Observability": PromQL do kagent-tool-server + Grafana MCP (se o token existir).
+# Persona "SRE Observability": PromQL do kagent-tool-server + Grafana MCP (basic auth do Secret do chart).
 # Langfuse é o backend de traces da plataforma, não um MCP oficial; o agente aponta a UI.
 apiVersion: api.kagent.dev/v1alpha3
 kind: AgentTemplate

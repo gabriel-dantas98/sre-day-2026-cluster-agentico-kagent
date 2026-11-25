@@ -19,9 +19,14 @@ output "langfuse_s3_bucket" {
   value = aws_s3_bucket.langfuse.bucket
 }
 
-output "openai_secretsmanager_secret_name" {
-  description = "Create this secret (JSON key OPENAI_API_KEY) in Secrets Manager before kagent will start."
-  value       = var.openai_secretsmanager_secret_name
+output "openai_ssm_parameter" {
+  description = "Create this SecureString with scripts/put-secrets.sh before kagent will start."
+  value       = var.openai_ssm_parameter
+}
+
+output "anthropic_ssm_parameter" {
+  description = "Optional Anthropic SecureString, also created by scripts/put-secrets.sh."
+  value       = var.anthropic_ssm_parameter
 }
 
 output "hosts" {
@@ -35,7 +40,7 @@ output "acm_certificate_arn" {
 output "next_steps" {
   value = <<-EOT
     1. aws eks update-kubeconfig --name ${module.eks.cluster_name} --region ${var.region}
-    2. Create Secrets Manager secret ${var.openai_secretsmanager_secret_name} as JSON {"OPENAI_API_KEY":"..."} if it does not exist.
+    2. ./scripts/put-secrets.sh  # SSM SecureString /sre-day/kagent/openai (Anthropic optional)
     3. ./scripts/install-kagent.sh
     4. After first Langfuse login, ./scripts/configure-langfuse-otel.sh
     5. When the talk is done, ./scripts/teardown.sh
