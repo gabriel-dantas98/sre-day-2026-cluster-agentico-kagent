@@ -15,6 +15,7 @@ resource "helm_release" "platform_extras" {
       domain             = var.domain_name
       enableDNS          = local.enable_dns
       acmCertificateArn  = try(aws_acm_certificate_validation.demo[0].certificate_arn, "")
+      allowedCidrs       = var.allowed_cidrs
       region             = var.region
       openaiParameter    = var.openai_ssm_parameter
       anthropicParameter = var.anthropic_ssm_parameter

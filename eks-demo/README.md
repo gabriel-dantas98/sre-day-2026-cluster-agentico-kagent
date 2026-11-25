@@ -68,7 +68,7 @@ Pod Identity (não IRSA) autentica External Secrets, ExternalDNS e o Langfuse no
 ## O que o Gabs precisa fornecer
 
 1. Credenciais AWS da conta **gabsdevops** (perfil CLI ou env), com permissão para EKS, VPC, IAM, S3, ACM, Route53 e SSM Parameter Store (`ssm:PutParameter` / `ssm:GetParameter*` em `/sre-day/*`, e `kms:Decrypt` na chave gerenciada `alias/aws/ssm`).
-2. DNS: o domínio da talk é um **subdomínio delegado** `sre-day.gdantas.com.br` (não o ápice `gdantas.com.br`), para o ExternalDNS só mexer nessa zona. Sem a zona delegada, a plataforma sobe e as UIs ficam no `kubectl port-forward` ou no hostname do ALB.
+2. DNS: o domínio da talk é um **subdomínio delegado** `sre-day.gdantas.com.br` (não o ápice `gdantas.com.br`), para o ExternalDNS só mexer nessa zona. Sem a zona delegada, a plataforma sobe e as UIs ficam no `kubectl port-forward` ou no hostname do ALB. Antes do apply com DNS, confira a delegação: `dig NS sre-day.gdantas.com.br +short` tem que devolver os quatro NS da zona (a validação do ACM falha em 10 min se isso estiver faltando). Preencha `allowed_cidrs` com o seu IP público `/32` (e o do venue) — lista vazia deixa o ALB aberto na internet. Aperte também `endpoint_public_access_cidrs` no endpoint público do EKS (inclua o IP de quem roda o terraform).
 3. As chaves dos modelos no **SSM Parameter Store**, como `SecureString` (KMS padrão `alias/aws/ssm`). O valor é a chave crua, não JSON. Grave com o script (entrada oculta, o valor não é impresso):
 
 ```bash
@@ -94,7 +94,7 @@ Parâmetros padrão: `/sre-day/kagent/openai` (obrigatório) e `/sre-day/kagent/
 | langfuse (chart) | 2.2.6 (Langfuse v4) |
 | kagent + kagent-crds | 1.0.1 |
 | Grafana Tempo (opcional) | 3.2.1 |
-| Terraform CLI | >= 1.10.0 (locking nativo S3; Mac do Gabs: 1.16.0) |
+| Terraform CLI | >= 1.10.0, < 2.0.0 (locking nativo S3; Mac do Gabs: 1.16.0); provider aws `~> 6.59` |
 | State remoto | S3 `sre-day-2026-tfstate-216287962757` / `eks-demo/terraform.tfstate` (`use_lockfile`, sem DynamoDB) |
 
 ## Langfuse: opção enxuta
@@ -134,11 +134,15 @@ cd ..
 # 2) plataforma (state no bucket)
 cp terraform.tfvars.example terraform.tfvars
 # domínio pretendido: sre-day.gdantas.com.br + zone_id da zona delegada
+# preencha allowed_cidrs e endpoint_public_access_cidrs com o seu IP/32
+# se for usar DNS, a delegação NS tem que existir:
+#   dig NS sre-day.gdantas.com.br +short
 terraform init
 # Se o provider Helm reclamar na primeira vez (cluster ainda não existe):
 terraform apply -target=module.vpc -target=module.eks
 terraform apply
-aws eks update-kubeconfig --name sre-day-kagent --region us-east-1
+aws eks update-kubeconfig --region us-east-1 --name sre-day-kagent --alias sre-day
+./scripts/validate-cluster.sh   # read-only; ver docs/VALIDATION.md
 # pode rodar antes ou depois do apply; precisa existir antes do install-kagent
 ./scripts/put-secrets.sh
 ./scripts/install-kagent.sh
@@ -153,6 +157,8 @@ LANGFUSE_PUBLIC_KEY=pk-... LANGFUSE_SECRET_KEY=sk-... ./scripts/configure-langfu
 5. Chaves de projeto do Langfuse no collector (o export OTLP só autentica depois desse passo).
 
 Hosts, com a zona delegada: `kagent.sre-day.gdantas.com.br`, `grafana.sre-day.gdantas.com.br`, `langfuse.sre-day.gdantas.com.br`.
+
+O Ingress usa um único ALB (`IngressClassParams.spec.group.name: sre-day`). O signup do Langfuse nasce desligado (`signUpDisabled: true`); para criar o primeiro usuário, ligue temporariamente, crie a conta e volte a desligar. PVCs usam a StorageClass padrão `auto-ebs-sc` (`ebs.csi.eks.amazonaws.com`, gp3). ExternalDNS roda com `policy: sync` só na subzona.
 
 ## Custo horário estimado (us-east-1, On-Demand)
 
@@ -181,7 +187,12 @@ Um dia de talk (~8 h) fica em torno de **US$ 8–20**. 24 h ligados: ~US$ 25–4
 ./scripts/teardown.sh   # pede para digitar "destroy"
 ```
 
-O script apaga os Ingress (para o Auto Mode derrubar o ALB), desinstala o kagent que a CLI instalou fora do state, e roda `terraform destroy` **só do eks-demo**. Depois confira ALB, NAT, cluster e o bucket do Langfuse. Os parâmetros SSM em `/sre-day/kagent/*` **não** são apagados. O bucket de state (`bootstrap/`) **também não**: destrua o eks-demo primeiro; o bucket tem `prevent_destroy` e, no dia a dia, deve ficar (histórico do state). Só apague o bootstrap depois, removendo o `prevent_destroy` num passo explícito — ver [bootstrap/README.md](bootstrap/README.md).
+O script fixa o contexto kubectl no alias `sre-day` (`aws eks update-kubeconfig --alias sre-day`), apaga os Ingress e os PVCs, espera os ALB `k8s-*` sumirem (em vez de um `sleep` fixo), desinstala o kagent que a CLI instalou fora do state, e roda `terraform destroy` **só do eks-demo**. Depois confira ALB, NAT, cluster, volumes EBS e o bucket do Langfuse. Os parâmetros SSM em `/sre-day/kagent/*` **não** são apagados. O bucket de state (`bootstrap/`) **também não**: destrua o eks-demo primeiro; o bucket tem `prevent_destroy` e, no dia a dia, deve ficar (histórico do state). Só apague o bootstrap depois, removendo o `prevent_destroy` num passo explícito — ver [bootstrap/README.md](bootstrap/README.md).
+
+## Validação do cluster (com AWS, depois do apply)
+
+Acesso kubectl e checks read-only: [docs/VALIDATION.md](docs/VALIDATION.md).
+O output `configure_kubectl` tem o comando com `--alias sre-day`.
 
 ## Validação local (sem AWS)
 

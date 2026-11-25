@@ -14,6 +14,7 @@ resource "helm_release" "clickhouse_operator" {
   depends_on = [
     time_sleep.wait_cert_manager_crds,
     kubernetes_namespace_v1.apps,
+    kubernetes_storage_class_v1.auto_ebs,
   ]
 }
 

@@ -75,16 +75,47 @@ variable "enable_helm_apps" {
   default     = true
 }
 
-variable "kagent_chart_version" {
-  description = "kagent and kagent-crds Helm chart version (OCI)."
-  type        = string
-  default     = "1.0.1"
+variable "allowed_cidrs" {
+  description = "CIDRs allowed to reach the internet-facing ALB (IngressClassParams inboundCIDRs). Empty means no restriction (0.0.0.0/0). Set this to your public IP/32 (and the venue) before exposing Ingress."
+  type        = list(string)
+  default     = []
 }
 
-variable "kagent_openai_model" {
-  description = "Default OpenAI model for the chart-generated ModelConfig."
+variable "endpoint_public_access_cidrs" {
+  description = "CIDRs allowed to reach the EKS public API endpoint. Include the IP of whoever runs terraform/helm. Default is open; tighten to your IP/32 for the talk."
+  type        = list(string)
+  default     = ["0.0.0.0/0"]
+}
+
+variable "ssm_kms_key_arn" {
+  description = "Optional exact KMS key ARN used by SSM SecureString (alias/aws/ssm). Leave empty to allow Decrypt on all keys in this account/region — looking up alias/aws/ssm with a data source fails the plan if no SecureString has ever been created there. After ./scripts/put-secrets.sh you can pin this with: aws kms describe-key --key-id alias/aws/ssm --query KeyMetadata.Arn --output text"
   type        = string
-  default     = "gpt-4.1-mini"
+  default     = ""
+}
+
+variable "enable_cluster_creator_admin_permissions" {
+  description = "Add an EKS access entry granting cluster-admin to the IAM principal that runs terraform apply, so kubectl works with the same credentials after update-kubeconfig. Leave true for the demo."
+  type        = bool
+  default     = true
+}
+
+variable "access_entries" {
+  description = "Extra EKS access entries (for IAM principals that are not the cluster creator). Same shape as terraform-aws-modules/eks access_entries. Example: a role you use later for kubectl."
+  type = map(object({
+    kubernetes_groups = optional(list(string))
+    principal_arn     = string
+    type              = optional(string, "STANDARD")
+    user_name         = optional(string)
+    tags              = optional(map(string), {})
+    policy_associations = optional(map(object({
+      policy_arn = string
+      access_scope = object({
+        namespaces = optional(list(string))
+        type       = string
+      })
+    })), {})
+  }))
+  default = {}
 }
 
 variable "tags" {

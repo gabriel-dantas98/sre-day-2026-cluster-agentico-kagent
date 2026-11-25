@@ -21,9 +21,6 @@ locals {
 
   # Chart / module pins verified 2026-11-24.
   versions = {
-    vpc_module            = "6.8.0"
-    eks_module            = "21.30.2"
-    pod_identity_module   = "2.11.0"
     cert_manager          = "v1.21.3"
     clickhouse_operator   = "0.0.8" # pin from langfuse-k8s README
     external_secrets      = "2.15.0"
@@ -45,7 +42,10 @@ locals {
     kagent           = "kagent"
   }
 
-  otel_endpoint = "http://otel-collector.${local.namespaces.observability}.svc.cluster.local:4317"
+  # Optional exact SSM KMS key, or all keys in this account/region (see var.ssm_kms_key_arn).
+  ssm_kms_key_arns = var.ssm_kms_key_arn != "" ? [var.ssm_kms_key_arn] : [
+    "arn:aws:kms:${var.region}:${data.aws_caller_identity.current.account_id}:key/*"
+  ]
 
   # Official kagent OpenAI secret contract.
   kagent_openai_secret_name = "kagent-openai"
@@ -65,4 +65,18 @@ data "aws_route53_zone" "this" {
   count   = local.enable_dns ? 1 : 0
   zone_id = var.route53_zone_id != "" ? var.route53_zone_id : null
   name    = var.route53_zone_id == "" ? var.domain_name : null
+
+  lifecycle {
+    postcondition {
+      condition     = trimsuffix(self.name, ".") == var.domain_name && !self.private_zone
+      error_message = "route53_zone_id must be the delegated public zone whose name equals domain_name (not the apex)."
+    }
+  }
+}
+
+check "allowed_cidrs_when_dns" {
+  assert {
+    condition     = length(var.allowed_cidrs) > 0 || !local.enable_dns
+    error_message = "Set allowed_cidrs to your public IP/32 (and the venue) before exposing Ingress. An empty list leaves the ALB open to the internet."
+  }
 }

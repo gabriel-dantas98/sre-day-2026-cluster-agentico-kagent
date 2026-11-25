@@ -1,11 +1,20 @@
 # EKS Auto Mode ALB — do not install the AWS Load Balancer Controller.
 # https://docs.aws.amazon.com/eks/latest/userguide/auto-configure-alb.html
+# group.name and inboundCIDRs belong here, not as Ingress annotations.
 apiVersion: eks.amazonaws.com/v1
 kind: IngressClassParams
 metadata:
   name: alb
 spec:
   scheme: internet-facing
+  group:
+    name: sre-day
+  {{- if .Values.allowedCidrs }}
+  inboundCIDRs:
+{{- range .Values.allowedCidrs }}
+    - {{ . | quote }}
+{{- end }}
+  {{- end }}
   {{- if .Values.acmCertificateArn }}
   certificateARNs:
     - {{ .Values.acmCertificateArn | quote }}

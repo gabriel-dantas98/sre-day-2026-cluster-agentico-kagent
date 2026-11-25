@@ -12,7 +12,10 @@ resource "helm_release" "kube_prometheus_stack" {
 
   values = [file("${path.module}/values/kube-prometheus-stack.yaml")]
 
-  depends_on = [kubernetes_namespace_v1.apps]
+  depends_on = [
+    kubernetes_namespace_v1.apps,
+    kubernetes_storage_class_v1.auto_ebs,
+  ]
 }
 
 resource "helm_release" "tempo" {
@@ -34,5 +37,8 @@ resource "helm_release" "tempo" {
     }
   ]
 
-  depends_on = [kubernetes_namespace_v1.apps]
+  depends_on = [
+    kubernetes_namespace_v1.apps,
+    kubernetes_storage_class_v1.auto_ebs,
+  ]
 }

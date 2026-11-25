@@ -11,8 +11,8 @@ output "region" {
 }
 
 output "configure_kubectl" {
-  description = "Command to point kubectl at this cluster."
-  value       = "aws eks update-kubeconfig --name ${module.eks.cluster_name} --region ${var.region}${var.aws_profile == "" ? "" : " --profile ${var.aws_profile}"}"
+  description = "Command to point kubectl at this cluster (alias sre-day). Same identity that applied Terraform is an admin via enable_cluster_creator_admin_permissions."
+  value       = "aws eks update-kubeconfig --region ${var.region} --name ${module.eks.cluster_name} --alias sre-day${var.aws_profile == "" ? "" : " --profile ${var.aws_profile}"}"
 }
 
 output "langfuse_s3_bucket" {
@@ -39,10 +39,11 @@ output "acm_certificate_arn" {
 
 output "next_steps" {
   value = <<-EOT
-    1. aws eks update-kubeconfig --name ${module.eks.cluster_name} --region ${var.region}
+    1. aws eks update-kubeconfig --region ${var.region} --name ${module.eks.cluster_name} --alias sre-day
     2. ./scripts/put-secrets.sh  # SSM SecureString /sre-day/kagent/openai (Anthropic optional)
     3. ./scripts/install-kagent.sh
     4. After first Langfuse login, ./scripts/configure-langfuse-otel.sh
-    5. When the talk is done, ./scripts/teardown.sh
+    5. ./scripts/validate-cluster.sh  # read-only; see docs/VALIDATION.md
+    6. When the talk is done, ./scripts/teardown.sh
   EOT
 }

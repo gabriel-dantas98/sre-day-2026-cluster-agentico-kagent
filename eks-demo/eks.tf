@@ -11,7 +11,9 @@ module "eks" {
   kubernetes_version = var.kubernetes_version
 
   endpoint_public_access                   = true
-  enable_cluster_creator_admin_permissions = true
+  endpoint_public_access_cidrs             = var.endpoint_public_access_cidrs
+  enable_cluster_creator_admin_permissions = var.enable_cluster_creator_admin_permissions
+  access_entries                           = var.access_entries
 
   vpc_id     = module.vpc.vpc_id
   subnet_ids = module.vpc.private_subnets
@@ -21,13 +23,9 @@ module "eks" {
     node_pools = ["system", "general-purpose"]
   }
 
-  # Auto Mode already manages networking, storage and load balancing.
-  # Pod Identity agent is required for the add-on IAM associations below.
-  addons = {
-    eks-pod-identity-agent = {
-      before_compute = true
-    }
-  }
+  # Auto Mode already ships the Pod Identity agent, networking, storage and
+  # load balancing — do not install the eks-pod-identity-agent add-on.
+  # https://docs.aws.amazon.com/eks/latest/userguide/pod-identities.html
 
   tags = local.tags
 }

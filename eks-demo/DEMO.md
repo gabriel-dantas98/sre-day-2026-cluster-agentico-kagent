@@ -5,6 +5,24 @@ Talk: **2 de dezembro de 2026**. Manifests em `demo/`.
 
 Pré-requisito: plataforma do [README](README.md) no ar (primeiro o bucket de state em `bootstrap/`, depois o EKS Auto Mode, ESO, ingress, kube-prometheus, OTel, Langfuse) e `./scripts/install-kagent.sh`. Domínio pretendido: zona delegada `sre-day.gdantas.com.br`. Pin do digest do Harness: `./scripts/pin-harness-image.sh`.
 
+## Validar o cluster (CLI)
+
+Guia completo: [docs/VALIDATION.md](docs/VALIDATION.md).
+
+No Mac: `brew install awscli kubernetes-cli helm`. O principal que rodou o
+`terraform apply` já entra como admin (`enable_cluster_creator_admin_permissions`).
+Depois:
+
+```bash
+aws eks update-kubeconfig --region us-east-1 --name sre-day-kagent --alias sre-day
+./scripts/validate-cluster.sh
+```
+
+O script é só leitura (port-forward temporário), usa sempre o contexto
+`sre-day`, cobre nodes/pods/PVCs/StorageClass, Ingress/ALB, `dig` do
+ExternalDNS, ESO, Prometheus, Grafana, Langfuse, OTel e Agents do kagent, e
+sai com erro se algum check obrigatório falhar.
+
 ## Topologia dos agentes
 
 ```mermaid

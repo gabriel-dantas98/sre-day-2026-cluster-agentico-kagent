@@ -4,10 +4,6 @@
 # https://external-secrets.io/v2.15.0/provider/aws-access/
 
 
-data "aws_kms_alias" "ssm" {
-  name = "alias/aws/ssm"
-}
-
 module "external_secrets_pod_identity" {
   source  = "terraform-aws-modules/eks-pod-identity/aws"
   version = "2.11.0"
@@ -15,12 +11,14 @@ module "external_secrets_pod_identity" {
   name = "${var.cluster_name}-external-secrets"
 
   attach_external_secrets_policy = true
-  # Fetch only /sre-day/* (ARN omits the leading slash after "parameter").
+  # Fetch only /sre-day/kagent/* (ARN omits the leading slash after "parameter").
   external_secrets_ssm_parameter_arns = [
-    "arn:aws:ssm:${var.region}:${data.aws_caller_identity.current.account_id}:parameter${trimsuffix(var.ssm_parameter_prefix, "/")}/*"
+    "arn:aws:ssm:${var.region}:${data.aws_caller_identity.current.account_id}:parameter${trimsuffix(var.ssm_parameter_prefix, "/")}/kagent/*"
   ]
-  # SecureString uses the AWS-managed SSM key (alias/aws/ssm).
-  external_secrets_kms_key_arns = [data.aws_kms_alias.ssm.target_key_arn]
+  # Avoid data.aws_kms_alias.ssm: the alias is created only after the first
+  # SecureString in the account/region, so a first plan would fail with NotFound.
+  # Default: Decrypt on keys in this account/region. Pin var.ssm_kms_key_arn after put-secrets.sh.
+  external_secrets_kms_key_arns = local.ssm_kms_key_arns
 
   associations = {
     this = {

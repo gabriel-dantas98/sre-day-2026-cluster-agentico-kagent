@@ -1,6 +1,7 @@
 domain: ""
 enableDNS: false
 acmCertificateArn: ""
+allowedCidrs: []
 region: us-east-1
 openaiParameter: /sre-day/kagent/openai
 anthropicParameter: /sre-day/kagent/anthropic

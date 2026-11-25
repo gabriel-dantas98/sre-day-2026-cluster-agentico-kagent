@@ -32,4 +32,9 @@ resource "aws_acm_certificate_validation" "demo" {
 
   certificate_arn         = aws_acm_certificate.demo[0].arn
   validation_record_fqdns = [for r in aws_route53_record.acm_validation : r.fqdn]
+
+  # Fail fast if the subzone is not delegated yet (default provider timeout is 75m).
+  timeouts {
+    create = "10m"
+  }
 }

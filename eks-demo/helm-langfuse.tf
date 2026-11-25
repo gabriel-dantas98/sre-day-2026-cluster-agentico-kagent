@@ -73,5 +73,6 @@ resource "helm_release" "langfuse" {
     kubernetes_namespace_v1.apps,
     module.langfuse_pod_identity,
     aws_s3_bucket.langfuse,
+    kubernetes_storage_class_v1.auto_ebs,
   ]
 }
