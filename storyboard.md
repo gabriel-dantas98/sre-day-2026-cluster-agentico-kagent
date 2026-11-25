@@ -1,12 +1,24 @@
-# Storyboard v1 — Cluster Agêntico com kagent (SRE Day Campinas, 2–3/12/2026)
+# Storyboard v1.1 — Cluster Agêntico com kagent (SRE Day Campinas, 2–3/12/2026)
 
-Para revisão do Gabs. Sem arte final. Cada slide: **texto na tela** (curto), *nota do palestrante*, visual e o que acontece ao avançar (→).
+Para revisão do Gabs. Sem arte final. v1.1 incorpora as respostas de 25/11 (t1066u). Alvo: 40 min. Cada slide: **texto na tela** (curto), *nota do palestrante*, visual e o que acontece ao avançar (→).
 Convenções: `[lê]` roda sozinho ao aparecer · `[escreve]` fica armado, Enter confirma, → pula · `[chat]` conversa A2A com o agente no próprio slide. Tudo roda no Mac via servidor local (127.0.0.1, motor do runbook-ui) e tem modo `--dry` para ensaio.
 Mood board: `art/moodboard/moodboard-v1.png`.
 
 ---
 
-## Bloco 1 · Abertura (≈6 min)
+## Tempo (40 min)
+
+| Bloco | Slides | Min |
+|---|---|---|
+| Abertura | 01–07 | 5 |
+| Cluster + GitOps | 08–09 | 4 |
+| Conceitos | 10–13 | 6 |
+| Agentes | 14–22 | 10 |
+| O caso | 23–27 | 9 |
+| Fechamento | 28–30 | 4 |
+| Folga (demo/perguntas) | | 2 |
+
+## Bloco 1 · Abertura (≈5 min)
 
 **01 · Capa**
 - Tela: "Cluster Agêntico com kagent" · "SRE Day Campinas · 2–3 dez 2026" · "Gabriel Dantas Gomes — gd".
@@ -15,7 +27,7 @@ Mood board: `art/moodboard/moodboard-v1.png`.
 - →: nada roda.
 
 **02 · Quem fala**
-- Tela: "Gabs" · SRE / plataforma no QuintoAndar · sócio da Kickops · FIAP · gdantas.com.br.
+- Tela: "Gabs" · SRE / plataforma no QuintoAndar · sócio da Kickops · FIAP: `[papel a definir]` · gdantas.com.br.
 - Nota: 20 segundos. Plataforma é o lugar de onde vejo o problema.
 - Visual: avatar à esquerda, 4 linhas mono à direita, cada uma entra num passo.
 - →: 4 passos (uma linha por vez).
@@ -26,7 +38,7 @@ Mood board: `art/moodboard/moodboard-v1.png`.
 - Visual: três "fogareiros" (notebook, script local, SaaS solto) em linha fina; o terceiro acende amber.
 - →: 3 passos (uma dor por vez: sem isolamento · segredo no .env · ninguém vê o que o agente fez).
 
-**04 · O que um runtime de agente precisa**
+**04 · O que um runtime de agente precisa** (pode fundir com o 03 se o tempo apertar)
 - Tela: checklist de 6 itens: sandbox · identidade e segredos · tools (MCP) · agente fala com agente (A2A) · observabilidade · GitOps.
 - Nota: é a régua da tabela seguinte.
 - Visual: lista com ▸; o item atual em amber.
@@ -50,7 +62,7 @@ Mood board: `art/moodboard/moodboard-v1.png`.
 - Visual: número gigante, depois a faixa de números, depois os 3 adopters como chips.
 - →: 3 passos.
 
-## Bloco 2 · O cluster (≈6 min)
+## Bloco 2 · O cluster (≈4 min)
 
 **08 · Cluster bootstrap**
 - Tela: eyebrow `// EKS AUTO MODE` · título "O condomínio" · legenda numerada: 1 terreno (EKS Auto Mode) · 2 portaria (ALB) · 3 placa com o endereço (ExternalDNS, sre-day.gdantas.com.br) · 4 cofre (ESO + SSM) · 5 apartamentos trancados (NodePool gVisor) · 6 câmeras e interfone (Prometheus, Grafana, Alertmanager) · 7 livro de ocorrências (Langfuse) · 8 síndico com a planta (Argo CD).
@@ -100,7 +112,7 @@ Mood board: `art/moodboard/moodboard-v1.png`.
 
 **15 · Bugadeiro**
 - Tela: título "O pedreiro com a chave do canteiro" · "cria coisas no cluster: fala com a API do Kubernetes."
-- Nota: primeiro agente = criador. Ele tem acesso de escrita ao API server, com escopo.
+- Nota: primeiro agente = criador. Escreve direto no API server (só no namespace `demo`); no repo, só por PR.
 - Visual: sprite grande à esquerda, frase à direita.
 - →: nada roda.
 
@@ -110,84 +122,88 @@ Mood board: `art/moodboard/moodboard-v1.png`.
 - Visual: arquivo aberto (template.yaml) à direita com highlight por passo; à esquerda o diagrama explodido.
 - →: 6 passos de highlight.
 
-**17 · Bugadeiro entra no cluster**
+**17 · O crachá do Bugadeiro**
+- Tela: título "Duas chaves, dois cadeados" · esquerda: ServiceAccount + Role → escreve no namespace `demo` · direita: GitHub App `bugadeiro-sre-day` → só este repo: lê código, abre PR; token de 1 h; merge é humano.
+- Nota: é como o crachá do pedreiro: entra no canteiro, mas a planta na prefeitura só muda com assinatura do engenheiro (eu, no merge).
+- Visual: sprite no meio, duas chaves saindo para dois cadeados (cluster, repo); a do repo acende no 2º passo. A chave privada do App vem do SSM via ESO, nunca aparece.
+- →: 2 passos + `[lê]` permissões do App (`gh api /repos/.../installation`, só nome e permissões).
+
+**18 · Bugadeiro entra no cluster**
 - Tela: `agent-bugadeiro` OutOfSync → Synced.
 - Nota: commit já está no repo; o apply é o sync.
 - Visual: terminal grande + sprite pequeno que "acende" quando Ready.
 - →: `[lê]` git log do arquivo · `[escreve]` argo sync agent-bugadeiro · `[lê]` Agent Ready.
 
-**18 · Conversa 1: "sobe um nginx pra mim"**
+**19 · Conversa 1: "sobe um nginx pra mim"**
 - Tela: chat. Eu: "Bugadeiro, sobe um nginx no namespace demo com uma página HTML num ConfigMap dizendo 'Olá, SRE Day Campinas'." Bugadeiro responde com o que criou.
-- Nota: tudo por conversa. Depois mostro que existe de verdade.
+- Nota: tudo por conversa. Aqui ele aplica direto pelo API server (é só a vitrine, não é plataforma); o conserto mais tarde vai por PR.
 - Visual: bolhas de chat; abaixo, terminal.
 - →: `[chat]` mensagem A2A · `[lê]` `kubectl get deploy,cm,svc -n demo` · `[lê]` curl da página (port-forward) mostrando o HTML.
 
-**19 · Vigia**
+**20 · Vigia**
 - Tela: título "O vigia da madrugada" · "só olha e pergunta antes de mexer (interfone)."
 - Nota: segundo agente = investigação; lê estado, eventos, logs, métricas.
 - Visual: sprite grande, frase.
 - →: nada roda.
 
-**20 · Anatomia do Vigia**
-- Tela: AgentTemplate · ModelConfig (OpenAI) · tools: leitura do k8s, logs, eventos, PromQL, Grafana MCP · escritas com `requireApproval` · skill `alerta-quebrado` (onde procurar erro de regra).
+**21 · Anatomia do Vigia**
+- Tela: AgentTemplate · ModelConfig (OpenAI) · tools: leitura do k8s, logs, eventos, PromQL, Grafana MCP · escritas com `requireApproval` · skill `alerta-quebrado` (onde procurar erro de regra) · ronda: ScheduledRun a cada 5 min.
 - Nota: a diferença dele é o que ele lê: inclusive log do operator.
 - Visual: igual ao 16 (consistência), arquivo com highlight.
 - →: 5 passos de highlight.
 
-**21 · Vigia entra no cluster**
-- Tela: sync + primeira pergunta.
-- →: `[escreve]` argo sync agent-vigia · `[lê]` Ready · `[chat]` "Vigia, como está o cluster agora?"
+**22 · Vigia entra no cluster e ganha a ronda**
+- Tela: sync · primeira pergunta · "ronda a cada 5 min".
+- Nota: a ronda é nativa da 1.0 (Schedules): cron + prompt fixo, cada execução vira uma sessão nova. Fica no banco do kagent, não é CRD, então não passa pelo Argo.
+- Visual: terminal + card da ronda (cron `*/5 * * * *`, America/Sao_Paulo, prompt).
+- →: `[escreve]` argo sync agent-vigia · `[lê]` Ready · `[chat]` "Vigia, como está o cluster agora?" · `[escreve]` cria o schedule via gRPC (`ScheduledRunService/CreateScheduledRun`, idempotente por `request_id`).
 
-## Bloco 5 · O caso: o alerta que ninguém vê (≈8 min)
+## Bloco 5 · O caso: o alerta que ninguém vê (≈9 min)
 
-**22 · Divisor**
+**23 · Divisor**
 - Tela: "O alarme sem pilha" · "o alerta existe no git, o Argo diz Synced, e ele nunca vai tocar."
 - Nota: erro que só aparece no log do operator. Ninguém olha lá.
 - Visual: sprite do Vigia pequeno, muito preto.
 
-**23 · Preparando o problema**
-- Tela: diff do PR: nginx com problema + regra de alerta com erro de formatação (destacado).
-- Nota: entra pelo caminho normal: PR → merge → Argo sync. Tudo verde.
-- Visual: arquivo aberto com a linha errada acesa; ao lado o status do Argo.
+**24 · Preparando o problema**
+- Tela: diff do PR: nginx com problema + `PrometheusRule` com PromQL inválido (linha acesa) · selo pequeno: "config de demo: webhook de validação desligado".
+- Nota: na vida real o admission webhook do kube-prometheus-stack barra PromQL inválido no apply. Desliguei de propósito (`prometheusOperator.admissionWebhooks.enabled: false`) para o erro passar no Argo e só existir no log do operator e na API de regras do Prometheus. Não façam isso em produção. (A validar no kind-lab: com o webhook desligado o operator descarta a regra inválida no reconcile e loga; Prometheus segue de pé.)
+- Visual: arquivo aberto + status do Argo; o selo de "config de demo" em pager.
 - →: `[escreve]` git push / merge · `[escreve]` argo sync · `[lê]` Application Synced/Healthy (o verde mentiroso).
 
-**24 · O Vigia percebe**
-- Tela: chat. Vigia (por rotina ou pergunta): "a regra `sre-day-nginx` mudou e não carregou: o operator rejeitou (log), ela não aparece em /api/v1/rules."
-- Nota: mostrar as evidências que ele juntou: log do operator, API de regras do Prometheus, commit que mudou.
-- Visual: chat + 3 cards de evidência entrando um a um.
-- →: `[chat]` "Vigia, os alertas do nginx estão funcionando?" · `[lê]` log do operator filtrado · `[lê]` regras carregadas no Prometheus.
+**25 · O Vigia percebe**
+- Tela: execução da ronda → sessão: "a regra `sre-day-nginx` mudou no último sync e não carregou: o operator rejeitou (log), ela não aparece em /api/v1/rules."
+- Nota: ninguém perguntou nada; foi a ronda. Para não depender do relógio no palco, disparo a ronda na hora (Run / `TriggerScheduledRun`); o próximo horário não muda.
+- Visual: linha do "Execution history" acendendo → abre a conversa → 3 cards de evidência (log do operator, API de regras, commit).
+- →: `[escreve]` dispara a ronda · `[lê]` estado da execução até SUCCEEDED · mostra a sessão · `[lê]` log do operator filtrado · `[lê]` regras carregadas no Prometheus.
 
-**25 · Corrige no repo, não no chart**
-- Tela: chat em cadeia: Vigia → Bugadeiro (A2A): "corrige a regra no repo e abre PR." Bugadeiro: link do PR.
-- Nota: o conserto passa pelo git; nada de editar recurso na mão.
-- Visual: duas bolhas com os sprites; card do PR (título, diff de 1 linha).
+**26 · Corrige no repo, não no chart**
+- Tela: eu → Vigia: "pede pro Bugadeiro corrigir no repo." Vigia → Bugadeiro (A2A). Bugadeiro: link do PR, autor `bugadeiro-sre-day[bot]`.
+- Nota: o conserto passa pelo git com a identidade do App; o merge é meu. Nada de editar recurso na mão nem mexer no chart.
+- Visual: duas bolhas com os sprites; card do PR (título, autor bot, diff de 1 linha).
 - →: `[chat]` pedido · `[lê]` `gh pr view` · `[escreve]` merge · `[escreve]` argo sync.
 
-**26 · Nova evidência**
+**27 · Nova evidência**
 - Tela: regra carregada · alerta aparece no Alertmanager.
 - →: `[lê]` /api/v1/rules · `[lê]` alertas ativos no Alertmanager · `[chat]` "Vigia, confirma?".
 
-## Bloco 6 · Fechando o ciclo (≈5 min)
+## Bloco 6 · Fechando o ciclo (≈4 min)
 
-**27 · Postmortem**
-- Tela: "o livro de ocorrências" · postmortem de verdade: linha do tempo, causa, evidências (prints, logs), ação.
-- Nota: Jerônimo escreve a partir das sessões e das evidências; o arquivo fica publicado (local a definir).
-- Visual: documento à direita sendo preenchido seção a seção; miniaturas das evidências.
-- →: `[chat]` Jerônimo gera o postmortem · `[lê]` upload da evidência e link.
+**28 · Postmortem**
+- Tela: "o livro de ocorrências" · `postmortems/2026-12-0X-alerta-sem-pilha.md` + `postmortems/evidencias/…` · linha do tempo, causa, evidências, ação.
+- Nota: Jerônimo escreve a partir das sessões e evidências; Bugadeiro (o único com o App) abre o PR; vira página no mkdocs.
+- Visual: documento renderizado no mkdocs à direita, preenchido seção a seção; miniaturas das evidências.
+- →: `[chat]` Jerônimo escreve e pede o PR ao Bugadeiro · `[lê]` `gh pr view` (arquivos) · `[escreve]` merge · `[lê]` página do mkdocs.
 
-**28 · Rotinas e eventos**
-- Tela: "como o agente fica de ouvido": ScheduledRun (cron, nova sessão a cada execução, guardado no banco do kagent) · khook (Hook CRD: pod-restart, pending, oom-kill, probe-failed, node-not-ready) · Alertmanager → webhook → A2A (nosso caminho para "o alerta mudou").
-- Nota: o agendamento é nativo da 1.0; khook é projeto separado; mudança de regra não é evento do khook.
-- Visual: três "orelhas" (relógio, sino de evento, campainha do Alertmanager) ligadas ao Vigia.
-- →: 3 passos + `[lê]` agendamento existente (se houver).
+**29 · A ronda, de perto**
+- Tela: "como o agente fica de ouvido" · Schedule: cron de 5 campos + fuso + prompt fixo → nova sessão a cada execução · histórico com estado (PENDING → RUNNING → SUCCEEDED/FAILED/TIMED_OUT) · horário perdido é pulado, não acumula.
+- Nota: é polling, não evento; para reagir a evento existem Alertmanager → webhook e o khook (projeto à parte), fora do escopo hoje. Atenção: com `auth.mode: insecure` (padrão) qualquer um que alcance a API mexe na ronda.
+- Visual: relógio ligado ao Vigia; tabela de execuções.
+- →: 2 passos + `[lê]` lista de execuções da ronda.
 
-**29 · Próximos passos**
-- Tela: Helmiro atualiza o prompt do Bugadeiro (a "bronca") · Grafos entra com dashboards · Forasteiro (agente externo via A2A).
-- Visual: linha com os sprites restantes.
-
-**30 · Obrigado**
-- Tela: gdantas.com.br · repo (QR) · "os YAMLs estão no git".
-- Visual: os 6 sprites de novo, lado a lado.
+**30 · Próximos passos e obrigado**
+- Tela: Helmiro ajusta o prompt do Bugadeiro (a "bronca") · Grafos · Forasteiro (A2A externo) · gdantas.com.br · repo (QR).
+- Visual: os 6 sprites lado a lado.
 
 ---
 
@@ -203,16 +219,32 @@ Mood board: `art/moodboard/moodboard-v1.png`.
 - LangSmith Agent Server (ex-LangGraph Platform), self-host só Enterprise: https://docs.langchain.com/langsmith/deploy-overview
 - Foundry Agent Service, A2A 1.0: https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/hosted-agents
 - Kubiya (runners em k8s, MCP): https://docs.kubiya.ai/mcp/overview
-- Scheduled runs (1.0): https://kagent.dev/docs/kagent/latest/agents/scheduled-runs/ · khook: https://github.com/kagent-dev/khook (último release v0.0.4, 18/09/2025) · Skills: https://kagent.dev/docs/kagent/latest/skills-and-mcp/skills/
+- Scheduled runs (1.0, consultado em 25/11/2026): https://kagent.dev/docs/kagent/latest/agents/scheduled-runs/ (cron de 5 campos, "Every few minutes" de 1 a 30 min, nova sessão por execução, guardado no banco, gerido pela UI ou `kagent.api.v1.ScheduledRunService`; o CLI não gere schedules)
+- Webhook de validação de PrometheusRule: `prometheusOperator.admissionWebhooks.enabled` (padrão `true`) no values do kube-prometheus-stack 93.11.0: https://github.com/prometheus-community/helm-charts/blob/main/charts/kube-prometheus-stack/values.yaml
+- GitHub Apps (token de instalação expira em 1 h): https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/generating-an-installation-access-token-for-a-github-app · khook: https://github.com/kagent-dev/khook (último release v0.0.4, 18/09/2025) · Skills: https://kagent.dev/docs/kagent/latest/skills-and-mcp/skills/
 
-## Perguntas em aberto para o Gabs
+## Decisões (25/11)
 
-1. **Bugadeiro escreve direto no API server ou só por PR?** O slide 18 cria o nginx direto (kubectl via MCP); o 25 corrige por PR. Mantemos os dois caminhos, ou tudo por PR?
-2. **Qual erro de formatação no alerta?** PrometheusRule com PromQL inválida costuma ser barrada no admission webhook do kube-prometheus-stack (aí o Argo mostra erro e o caso perde a graça). Candidatos que passam no apply e só aparecem no log do operator: `AlertmanagerConfig` com matcher/receiver inválido, ou regra que não casa com o `ruleSelector`. Escolho e testo no kind-lab?
-3. **Como o Vigia "percebe" a mudança?** ScheduledRun a cada N min (nativo, prompt fixo), Alertmanager → webhook → A2A (precisa de um pequeno relay nosso), ou só pergunta ao vivo no palco?
-4. **khook**: o último release é de set/2025 (antes da 1.0). Vale mostrar como "existe", ou fica fora?
-5. **Bugadeiro abrindo PR**: qual credencial? (GitHub MCP com token fine-grained só neste repo, ou deploy key com escrita). Hoje a `argocd-sre-day` é read-only.
-6. **Onde o postmortem e as evidências vão parar?** Repo (pasta `postmortems/`), Google Drive, Slack, ou e-mail pra você?
-7. **Skills**: criamos `nginx-pagina` e `alerta-quebrado` como skills de verdade (precisam de fonte OCI, Git ou S3 com digest/commit fixo). Git deste repo serve?
-8. **Seu papel na FIAP** no slide 02: aluno, professor ou só "FIAP"?
-9. Duração alvo da talk (estimei ~40 min) e se o bloco 1 pode encolher mais.
+1. Bugadeiro cria o nginx direto pelo API server; a correção do alerta vai por PR.
+2. Erro = PromQL inválido numa PrometheusRule, com `prometheusOperator.admissionWebhooks.enabled: false` nos values do GitOps (config de demo, dita no slide 24).
+3. Detecção = Schedule nativo do kagent 1.0 a cada 5 min, disparado na hora no palco.
+4. PRs do Bugadeiro via GitHub App restrito a este repo.
+5. Postmortem + evidências em `postmortems/` neste repo, renderizado com mkdocs.
+6. 40 min.
+
+## A fazer pelo Gabs: GitHub App do Bugadeiro (não criado)
+
+1. GitHub → Settings → Developer settings → GitHub Apps → New: nome `bugadeiro-sre-day`, webhook desligado.
+2. Permissões de repositório: Contents read/write, Pull requests read/write, Metadata read. Nada de org, Actions, Administration ou Workflows.
+3. "Only on this account" → Install → "Only select repositories" → `sre-day-2026-cluster-agentico-kagent`.
+4. Gerar a private key (.pem) e guardar no SSM como SecureString (ex.: `/sre-day/kagent/github-app/private-key`), junto com App ID e Installation ID. Não colar no chat nem no repo.
+5. Proteção do `main`: exigir PR (o bot não faz push direto e não mergeia).
+6. Eu ligo o resto: ExternalSecret → Secret no namespace do agente → tool/MCP do GitHub troca a chave por token de instalação (1 h).
+
+## Perguntas em aberto
+
+1. **mkdocs**: não achei `mkdocs.yml` nem workflow no `main` deste repo, e o repo é privado sem GitHub Pages ligado. Você pensou em outro repo, ou eu crio `mkdocs.yml` + `docs/` apontando para `postmortems/`? No palco: `mkdocs serve` local ou Pages (Pages em repo privado exige plano pago)?
+2. **Papel na FIAP** (slide 02).
+3. **Qual MCP do GitHub** o Bugadeiro usa com o token do App: o servidor oficial `github/github-mcp-server` ou uma tool mínima nossa (só criar branch, commit e PR)?
+4. **Merge ao vivo**: você clica merge no GitHub (mais teatral) ou o slide roda `gh pr merge` com o seu usuário?
+5. **khook** ficou só numa nota do slide 29. Ok assim?
