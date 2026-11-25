@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>— gd · runbook · Cluster Agêntico com kagent</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Crect width='16' height='16' fill='%2309080d'/%3E%3Crect x='3' y='7' width='4' height='2' fill='%23dea627'/%3E%3Crect x='9' y='4' width='4' height='8' fill='%23f4f2f8'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="fonts/fonts.css">
+  <link rel="stylesheet" href="vendor/tokens.css">
+  <link rel="stylesheet" href="vendor/components.css">
+  <link rel="stylesheet" href="style.css">
+  <script src="vendor/pixel-icons.js"></script>
+</head>
+<body class="op-dots-bg">
+  <header class="op-header app-header">
+    <div class="app-brand"><a href="#top" class="brand" aria-label="— gd">— <span>gd</span></a><span class="op-eyebrow">/ runbook</span></div>
+    <div class="op-prompt app-prompt" id="prompt"><span class="op-prompt__user">gd@platform</span><span class="op-prompt__sep">:</span><span class="op-prompt__path">~</span><span class="op-prompt__sep">$</span> ./runbook <span id="prompt-args"></span><span class="op-cursor" aria-hidden="true"></span></div>
+    <div class="app-actions">
+      <span class="op-kind" id="mode-chip">…</span>
+      <label class="meta sel"><span class="op-eyebrow">sessão</span>
+        <select id="session-sel" aria-label="sessão"><option value="">última de cada célula</option></select></label>
+      <button class="op-btn op-btn--ghost btn-sm" id="btn-collapse" title="recolher/expandir todas as saídas">saídas</button>
+      <button class="op-btn op-btn--ghost btn-sm" id="btn-prelude" title="mostrar o prelude colado antes de cada célula">prelude</button>
+      <button class="op-btn op-btn--primary btn-sm" id="btn-runall">▶▶ rodar tudo</button>
+    </div>
+  </header>
+
+  <div class="app-shell" id="top">
+    <nav class="rail" aria-label="seções" id="rail"></nav>
+    <main class="main" id="main" aria-live="off"></main>
+  </div>
+
+  <div class="runner" id="runner" hidden>
+    <span class="op-pulse op-pulse--amber" aria-hidden="true"></span>
+    <span id="runner-text" class="meta"></span>
+    <label class="meta"><input type="checkbox" id="runner-cont"> continuar em erro</label>
+    <button class="op-btn op-btn--ghost btn-sm" id="runner-stop">parar</button>
+  </div>
+  <dialog id="prelude-dlg" class="dlg"><div class="op-code"><div class="op-code__bar"><span class="op-code__tab">prelude.sh</span><span>colado antes de cada célula shell</span></div><pre id="prelude-pre"></pre></div><form method="dialog"><button class="op-btn op-btn--ghost btn-sm">fechar</button></form></dialog>
+  <script src="app.js" type="module"></script>
+</body>
+</html>
