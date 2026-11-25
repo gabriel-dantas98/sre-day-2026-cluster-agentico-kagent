@@ -19,6 +19,16 @@ controller:
 substrateWorkerPool:
   create: true
   workerImage: "ghcr.io/kagent-dev/substrate/ateworker-gvisor:v1.0.1"
+  # BestEffort packing onto the ClickHouse node left no memory for
+  # gVisor (runsc: "no space left on device" / exit 128). Requests
+  # force Auto Mode to place the worker on its own node.
+  template:
+    resources:
+      requests:
+        cpu: "1"
+        memory: 2Gi
+      limits:
+        memory: 4Gi
 
 database:
   postgres:
