@@ -220,13 +220,14 @@ async function a2aBase(doc) {
   }
   return `http://127.0.0.1:${port}`;
 }
-export function a2aBody(doc, text, contextId) {
+export function a2aBody(doc, text, contextId, method) {
   const c = doc.chat || {};
-  const msg = c.protocol === 'v0.3'
+  const legacy = method === 'message/send'; // A2A 0.3 (kagent 0.x); kagent 1.0 fala SendMessage
+  const msg = legacy
     ? { kind: 'message', messageId: crypto.randomUUID(), role: 'user', parts: [{ kind: 'text', text }] }
     : { messageId: crypto.randomUUID(), role: 'ROLE_USER', parts: [{ text }] };
   if (contextId) msg.contextId = contextId;
-  return { jsonrpc: '2.0', id: crypto.randomUUID(), method: 'message/send', params: { message: msg } };
+  return { jsonrpc: '2.0', id: crypto.randomUUID(), method, params: { message: msg } };
 }
 function collectTexts(node, out = []) {
   if (!node) return out;
@@ -241,22 +242,30 @@ async function chat(doc, { agent, text, contextId }) {
   const c = doc.chat || {};
   const base = await a2aBase(doc);
   const urlPath = (c.path || '/agents/kagent/{agent}').replace('{agent}', encodeURIComponent(agent));
-  const body = a2aBody(doc, text, contextId);
   const headers = { 'Content-Type': 'application/json', ...(c.headers || {}) };
   const t0 = Date.now();
   const ctl = new AbortController();
   const to = setTimeout(() => ctl.abort(), (c.timeout || 180) * 1000);
   try {
-    const res = await fetch(base + urlPath, { method: 'POST', headers, body: JSON.stringify(body), signal: ctl.signal });
-    const raw = await res.text();
-    let json = null; try { json = JSON.parse(raw); } catch {}
+    let last = null;
+    for (const method of c.methods || ['SendMessage', 'message/send']) {
+      const body = a2aBody(doc, text, contextId, method);
+      const res = await fetch(base + urlPath, { method: 'POST', headers, body: JSON.stringify(body), signal: ctl.signal });
+      const raw = await res.text();
+      let json = null; try { json = JSON.parse(raw); } catch {}
+      const err = json?.error?.message;
+      last = { res, raw, json, body, err, method };
+      if (json?.error?.code === -32601) continue; // método não existe nessa versão do A2A: tenta o próximo
+      break;
+    }
+    const { res, raw, json, body, err, method } = last;
     const texts = json ? collectTexts(json.result ?? json) : [];
-    const err = json?.error?.message;
     const state = json?.result?.status?.state || json?.result?.task?.status?.state || null;
     const ctxId = json?.result?.contextId || json?.result?.task?.contextId || contextId || null;
+    const hint = res.status === 409 ? 'o agente existe mas ainda não está Ready (kubectl -n kagent get agents)' : res.status === 404 ? 'agente não encontrado' : '';
     return {
-      ok: res.ok && !err, httpStatus: res.status, state, contextId: ctxId, durationMs: Date.now() - t0,
-      text: mask(texts.join('\n\n') || err || (json ? '(resposta sem texto, veja o JSON bruto)' : raw.slice(0, 600))),
+      ok: res.ok && !err, httpStatus: res.status, method, state, contextId: ctxId, durationMs: Date.now() - t0,
+      text: mask(texts.join('\n\n') || err || hint || (json ? '(resposta sem texto, veja o JSON bruto)' : raw.slice(0, 600))),
       request: { url: base.replace(/^http:\/\/127\.0\.0\.1:\d+/, 'http://127.0.0.1:<pf>') + urlPath, headers, body },
       raw: mask(json ? JSON.stringify(json, null, 2) : raw.slice(0, 4000)),
     };

@@ -291,7 +291,7 @@ function paintPods() {
 function buildChat(card, def) {
   const agents = S.rb.chat.agents.map((id) => S.rb.agents.find((a) => a.id === id) || { id, name: id, sprite: null });
   const state = { agent: agents[0].id, ctx: {}, busy: false };
-  const log = el('div', { class: 'chat-log', 'aria-live': 'polite' }, el('div', { class: 'chat-empty' }, 'escolha um agente e mande uma mensagem. vai por A2A, JSON-RPC message/send, igual ao curl da célula de cima.'));
+  const log = el('div', { class: 'chat-log', 'aria-live': 'polite' }, el('div', { class: 'chat-empty' }, 'escolha um agente e mande uma mensagem. vai por A2A, JSON-RPC message/send, igual ao curl da célula de cima (SendMessage no A2A 1.0).'));
   const ta = el('textarea', { rows: 1, placeholder: 'ex.: quantos pods estão fora do ar?', 'aria-label': 'mensagem' });
   const send = el('button', { class: 'op-btn op-btn--primary btn-sm' }, 'enviar');
   const chips = agents.map((a) => {
@@ -316,7 +316,7 @@ function buildChat(card, def) {
       const r = await api('/api/chat', { method: 'POST', body: JSON.stringify({ agent: a.id, text, contextId: state.ctx[a.id] }) });
       if (r.contextId) state.ctx[a.id] = r.contextId;
       wait.remove();
-      const raw = el('details', {}, el('summary', {}, `JSON-RPC · HTTP ${r.httpStatus} · ${fmtDur(r.durationMs)}${r.state ? ' · ' + r.state : ''}`), el('pre', {}, `→ POST ${r.request.url}\n${JSON.stringify(r.request.body, null, 2)}\n\n← ${r.raw}`));
+      const raw = el('details', {}, el('summary', {}, `${r.method || 'JSON-RPC'} · HTTP ${r.httpStatus} · ${fmtDur(r.durationMs)}${r.state ? ' · ' + r.state : ''}`), el('pre', {}, `→ POST ${r.request.url}\n${JSON.stringify(r.request.body, null, 2)}\n\n← ${r.raw}`));
       add(r.ok ? '' : 'err', `${a.name} · ${a.id}`, r.text, raw);
     } catch (e) {
       wait.remove(); add('err', a.name, e.body?.text || e.message);

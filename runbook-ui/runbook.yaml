@@ -27,6 +27,7 @@ chat:
   # A2A pelo gateway do controller (kagent 1.0): POST /agents/{ns}/{agent}, A2A-Version 1.0
   path: /agents/kagent/{agent}
   protocol: "1.0"
+  methods: [SendMessage, message/send]   # 1.0 usa SendMessage; message/send é o nome do A2A 0.3
   headers: { A2A-Version: "1.0" }
   namespace: kagent
   service: kagent-controller
@@ -467,49 +468,41 @@ sections:
     eyebrow: "// HTTP + A2A"
     title: O telefone do plantão
     icon: portal
-    lede: "é como ligar pro plantonista: dá pra falar pela API do kagent (HTTP) ou direto no protocolo A2A, JSON-RPC message/send. o painel no fim faz a mesma chamada A2A e mostra a resposta. onde quebra: LLM demora, e agente com HITL pausa esperando aprovação."
+    lede: "é como ligar pro plantonista: dá pra falar pela API do kagent (HTTP) ou direto no protocolo A2A, JSON-RPC SendMessage. o painel no fim faz a mesma chamada A2A e mostra a resposta. onde quebra: LLM demora, e agente com HITL pausa esperando aprovação."
     cells:
       - id: kagent-api
-        title: API do kagent (HTTP) - agentes e modelos
+        title: HTTP no controller - cada agente tem um agent card
         live: true
         run: |
           pf "$NS_KAGENT" kagent-controller 18083 8083 || exit 1
-          echo "GET /api/agents"
-          curl -sS --max-time 15 http://127.0.0.1:18083/api/agents | python3 -c '
-          import json,sys
-          d=json.load(sys.stdin); items=d.get("data",d) if isinstance(d,dict) else d
-          for a in items:
-              ag=a.get("agent",a); md=ag.get("metadata",{})
-              print("  %s/%s" % (md.get("namespace","?"),md.get("name","?")), "ready=%s" % a.get("deploymentReady", a.get("ready","?")))
-          print("total:",len(items))
-          '
-          echo
-          echo "GET /api/modelconfigs"
-          curl -sS --max-time 15 http://127.0.0.1:18083/api/modelconfigs | python3 -c '
-          import json,sys
-          d=json.load(sys.stdin); items=d.get("data",d) if isinstance(d,dict) else d
-          for m in items: print("  ",m.get("ref") or m.get("name"), m.get("model"), m.get("providerName") or m.get("provider"))
-          '
+          for a in $(k -n "$NS_KAGENT" get agents.api.kagent.dev -o jsonpath='{range .items[*]}{.metadata.name}{"\n"}{end}'); do
+            code=$(curl -s -o /tmp/card.$$ -w '%{http_code}' --max-time 15 -H "A2A-Version: 1.0" "http://127.0.0.1:18083/agents/$NS_KAGENT/$a/.well-known/agent-card.json")
+            printf '%-20s GET /agents/%s/%s/.well-known/agent-card.json -> %s\n' "$a" "$NS_KAGENT" "$a" "$code"
+            if [ "$code" = 200 ]; then python3 -c 'import json;c=json.load(open("/tmp/card.'$$'"));print("   nome:",c.get("name"),"| skills:",len(c.get("skills",[])),"| interfaces:",[i.get("protocolBinding") for i in c.get("supportedInterfaces",[])])'; fi
+            [ "$code" = 409 ] && echo "   409: o agente existe mas ainda não tem revisão pronta (veja a célula 'agentes Ready?')"
+          done
+          rm -f /tmp/card.$$
       - id: a2a-card
-        title: A2A, agent card de um agente
+        title: A2A - agent card completo de um agente (curl)
         live: true
         run: |
           pf "$NS_KAGENT" kagent-controller 18083 8083 || exit 1
-          AGENT=sre-observability
-          echo "GET /agents/kagent/$AGENT/.well-known/agent-card.json"
-          curl -sS --max-time 15 -H "A2A-Version: 1.0" "http://127.0.0.1:18083/agents/kagent/$AGENT/.well-known/agent-card.json" | python3 -m json.tool | head -40
+          AGENT="${AGENT:-sre-observability}"
+          echo "GET /agents/$NS_KAGENT/$AGENT/.well-known/agent-card.json"
+          curl -sS --max-time 15 -w '\nHTTP %{http_code}\n' -H "A2A-Version: 1.0" "http://127.0.0.1:18083/agents/$NS_KAGENT/$AGENT/.well-known/agent-card.json" | head -60
       - id: a2a-send
-        title: A2A, JSON-RPC message/send (curl)
+        title: A2A - JSON-RPC SendMessage (curl)
         timeout: 240
         run: |
           pf "$NS_KAGENT" kagent-controller 18083 8083 || exit 1
-          AGENT=sre-observability
+          AGENT="${AGENT:-sre-observability}"
           PROMPT="quantos nodes tem no cluster? responda em uma frase."
-          BODY="$(python3 -c 'import json,sys,uuid; print(json.dumps({"jsonrpc":"2.0","id":str(uuid.uuid4()),"method":"message/send","params":{"message":{"messageId":str(uuid.uuid4()),"role":"ROLE_USER","parts":[{"text":sys.argv[1]}]}}}))' "$PROMPT")"
-          echo "POST /agents/kagent/$AGENT"
+          # A2A 1.0: o método JSON-RPC é SendMessage (o message/send do A2A 0.3 devolve -32601)
+          BODY="$(python3 -c 'import json,sys,uuid; print(json.dumps({"jsonrpc":"2.0","id":str(uuid.uuid4()),"method":"SendMessage","params":{"message":{"messageId":str(uuid.uuid4()),"role":"ROLE_USER","parts":[{"text":sys.argv[1]}]}}}))' "$PROMPT")"
+          echo "POST /agents/$NS_KAGENT/$AGENT"
           echo "$BODY"
           echo
-          curl -sS --max-time 200 -H "Content-Type: application/json" -H "A2A-Version: 1.0" -X POST "http://127.0.0.1:18083/agents/kagent/$AGENT" -d "$BODY" | python3 -m json.tool | head -60
+          curl -sS --max-time 200 -H "Content-Type: application/json" -H "A2A-Version: 1.0" -X POST "http://127.0.0.1:18083/agents/$NS_KAGENT/$AGENT" -d "$BODY" | python3 -m json.tool | head -60
       - id: chat
         type: chat
         title: conversar com um agente (A2A)
