@@ -2,5 +2,5 @@ apiVersion: v2
 name: platform-extras
 description: IngressClass, Ingresses, ClusterSecretStore and ExternalSecret for the SRE Day demo.
 type: application
-version: 0.1.2
+version: 0.1.3
 appVersion: "0.1.0"

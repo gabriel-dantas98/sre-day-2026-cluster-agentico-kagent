@@ -17,7 +17,7 @@ spec:
           expr: vector(1)
           for: 0m
           labels:
-            severity: info
+            severity: warning
             source: sre-day-demo
           annotations:
             summary: Always-firing test alert for SRE Day evidence.
