@@ -1,0 +1,22 @@
+# Falha: container termina imediatamente (exit 1) → CrashLoopBackOff.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: demo-crashloop
+  namespace: demo-sre
+  labels:
+    sre-day.3dantas.dev/fault: crashloop
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: demo-crashloop
+  template:
+    metadata:
+      labels:
+        app: demo-crashloop
+    spec:
+      containers:
+        - name: app
+          image: public.ecr.aws/docker/library/busybox:1.37
+          command: ["sh", "-c", "echo boom; exit 1"]

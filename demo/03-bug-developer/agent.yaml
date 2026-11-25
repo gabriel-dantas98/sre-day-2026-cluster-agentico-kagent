@@ -1,0 +1,14 @@
+apiVersion: api.kagent.dev/v1alpha3
+kind: Agent
+metadata:
+  name: bug-developer
+  namespace: kagent
+  labels:
+    sre-day.3dantas.dev/step: "03"
+    sre-day.3dantas.dev/persona: bug-developer
+spec:
+  template:
+    ref:
+      name: bug-developer
+  harnessRef:
+    name: kagent-harness

@@ -1,0 +1,78 @@
+# Grafana MCP oficial, registrado como RemoteMCPServer 1.0.
+# O chart de contrib do kagent ainda declara a kind ToolServer (removida no 1.0);
+# por isso instalamos o servidor upstream e apontamos a URL.
+# Fonte: https://kagent.dev/docs/kagent/latest/reference/tools-ecosystem/
+# Token do Grafana: Secret grafana-mcp (chave service_account_token), nunca no git.
+# Image tag pode ser pinada por digest no dia da talk.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: grafana-mcp
+  namespace: observability
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: grafana-mcp
+  namespace: observability
+  labels:
+    app: grafana-mcp
+    sre-day.3dantas.dev/step: "05"
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: grafana-mcp
+  template:
+    metadata:
+      labels:
+        app: grafana-mcp
+    spec:
+      serviceAccountName: grafana-mcp
+      containers:
+        - name: mcp
+          image: ghcr.io/grafana/mcp-grafana:0.8.0
+          args:
+            - --transport
+            - streamable-http
+            - --address
+            - 0.0.0.0:8000
+          env:
+            - name: GRAFANA_URL
+              value: http://kube-prometheus-stack-grafana.observability.svc.cluster.local
+            - name: GRAFANA_SERVICE_ACCOUNT_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: grafana-mcp
+                  key: service_account_token
+                  optional: true
+          ports:
+            - containerPort: 8000
+              name: http
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: grafana-mcp
+  namespace: observability
+spec:
+  selector:
+    app: grafana-mcp
+  ports:
+    - name: http
+      port: 8000
+      targetPort: 8000
+---
+apiVersion: api.kagent.dev/v1alpha3
+kind: RemoteMCPServer
+metadata:
+  name: grafana-mcp
+  namespace: kagent
+  labels:
+    sre-day.3dantas.dev/step: "05"
+spec:
+  description: Grafana official MCP (dashboards, datasources, Loki). Optional in the demo if the token Secret is missing.
+  url: http://grafana-mcp.observability.svc.cluster.local:8000/mcp
+  protocol: STREAMABLE_HTTP
+  allowedNamespaces:
+    from: Same

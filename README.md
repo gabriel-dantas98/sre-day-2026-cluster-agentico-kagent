@@ -170,3 +170,7 @@ terraform validate
 ## Apêndice
 
 Slack / OpenClaw: [`appendix/slack-kagent.md`](appendix/slack-kagent.md). No kagent 1.0 o `AgentHarness` saiu; o caminho é A2A ou um Harness `byo`.
+
+## Roteiro da talk
+
+O passo a passo das personas, o desenho A2A/MCP e o mini eval estão em [DEMO.md](DEMO.md).
