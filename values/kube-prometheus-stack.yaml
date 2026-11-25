@@ -1,0 +1,57 @@
+# Lean demo: in-cluster Prometheus + Grafana. Alertmanager kept small.
+# Grafana is ClusterIP; Ingress is created by charts/platform-extras.
+grafana:
+  enabled: true
+  adminUser: admin
+  # Leave admin password unset so the chart generates one into the Grafana secret.
+  ingress:
+    enabled: false
+  service:
+    type: ClusterIP
+  sidecar:
+    dashboards:
+      enabled: true
+    datasources:
+      enabled: true
+  additionalDataSources: []
+
+prometheus:
+  prometheusSpec:
+    retention: 24h
+    resources:
+      requests:
+        cpu: 100m
+        memory: 512Mi
+      limits:
+        memory: 2Gi
+    storageSpec:
+      volumeClaimTemplate:
+        spec:
+          accessModes: ["ReadWriteOnce"]
+          resources:
+            requests:
+              storage: 20Gi
+
+alertmanager:
+  enabled: true
+  alertmanagerSpec:
+    replicas: 1
+    storage:
+      volumeClaimTemplate:
+        spec:
+          accessModes: ["ReadWriteOnce"]
+          resources:
+            requests:
+              storage: 5Gi
+
+# EKS Auto Mode already runs its own node / control-plane components.
+# kube-proxy / kube-etcd scrape often needs extra flags; leave defaults and
+# accept a few targets down rather than fighting Auto Mode internals.
+kubeControllerManager:
+  enabled: false
+kubeScheduler:
+  enabled: false
+kubeEtcd:
+  enabled: false
+kubeProxy:
+  enabled: false

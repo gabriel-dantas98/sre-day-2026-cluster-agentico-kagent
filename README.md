@@ -1,0 +1,172 @@
+# SRE Day 2026 — plataforma de demo kagent em EKS Auto Mode
+
+Esqueleto Terraform + Helm para a talk de **2 de dezembro de 2026**.  
+**Não rode `terraform apply` sem o OK explícito do Gabs.** Isso cria recursos pagos na conta AWS.
+
+Baseado no exemplo oficial de Auto Mode do `terraform-aws-modules/eks` e no walkthrough da AWS: [ml-cluster-setup-tf](https://docs.aws.amazon.com/eks/latest/userguide/ml-cluster-setup-tf.html) (pasta `auto-mode`).
+
+## Por que Helm no Terraform (e não ArgoCD)
+
+A demo precisa subir e cair no mesmo dia, com um `terraform destroy`. `helm_release` entra no mesmo state da VPC/EKS: um apply, um destroy. ArgoCD ficaria melhor como narrativa de GitOps no palco, mas adiciona um control plane, um repositório, um bootstrap em dois tempos e um destroy mais sujo. Se no futuro a gente quiser mostrar GitOps, dá para trocar os releases deste módulo por um app-of-apps — o desenho dos add-ons permanece.
+
+O kagent 1.0 é a exceção: a instalação oficial de Helm exige pools de certificado com `kubectl-ate` e um Postgres compartilhado. No dia da talk o caminho suportado para avaliação é o `kagent install` da CLI, com o overlay em `values/kagent.yaml`. Veja [Install kagent](https://kagent.dev/docs/kagent/latest/setup/installation/).
+
+## Arquitetura
+
+```mermaid
+flowchart TB
+  subgraph users [Público da demo]
+    Dev[Laptop / Slack opcional]
+  end
+
+  subgraph dns [Route 53 + ACM]
+    R53[Zona pública]
+    ACM[Certificado *.dominio]
+  end
+
+  Dev -->|HTTPS| ALB
+  R53 --> ALB
+  ACM --> ALB
+
+  subgraph eks [EKS Auto Mode 1.37 — us-east-1]
+    ALB[ALB IngressClass alb]
+    ALB --> UI[kagent-ui]
+    ALB --> GR[Grafana]
+    ALB --> LF[Langfuse web]
+
+    ESO[External Secrets Operator]
+    EDNS[ExternalDNS]
+    PROM[kube-prometheus-stack]
+    OTEL[OTel Collector]
+    OP[OTel Operator]
+    UI --> CTRL[kagent controller]
+    CTRL --> OTEL
+    OTEL -->|OTLP HTTP /api/public/otel| LF
+    OTEL -.->|opcional| TEMPO[Tempo]
+    PROM --> GR
+
+    ESO -->|ClusterSecretStore| SM
+    ESO -->|ExternalSecret| SEC[Secret kagent-openai]
+    SEC --> CTRL
+    EDNS --> R53
+  end
+
+  subgraph aws [AWS]
+    SM[Secrets Manager<br/>sre-day/kagent/openai]
+    S3[S3 Langfuse]
+    LF --> PG[(Postgres in-cluster)]
+    LF --> CH[(ClickHouse in-cluster)]
+    LF --> KV[(Valkey in-cluster)]
+    LF --> S3
+  end
+
+  CTRL -->|API OpenAI| OAI[OpenAI]
+```
+
+Pod Identity (não IRSA) autentica External Secrets, ExternalDNS e o Langfuse no S3. O Ingress usa o controller nativo do Auto Mode (`eks.amazonaws.com/alb`) — **não** instalamos o AWS Load Balancer Controller. Um único ALB (`alb.ingress.kubernetes.io/group.name: sre-day`) concentra os três hosts.
+
+## O que o Gabs precisa fornecer
+
+1. Credenciais AWS da conta **gabsdevops** (perfil CLI ou env), com permissão para EKS, VPC, IAM, S3, ACM, Route53 e Secrets Manager.
+2. Uma zona pública no Route53 e o nome do domínio (ex.: `sreday.seudominio.com`), se quiser HTTPS e DNS. Sem domínio, a plataforma sobe e as UIs ficam no `kubectl port-forward`.
+3. A chave da OpenAI **já criada** no Secrets Manager, só o nome no Terraform. Formato JSON:
+
+```json
+{ "OPENAI_API_KEY": "sk-..." }
+```
+
+Nome padrão: `sre-day/kagent/openai`. Terraform e este repositório não recebem o valor da chave.
+
+## Versões (conferidas em 24/11/2026)
+
+| Peça | Versão |
+| --- | --- |
+| terraform-aws-modules/eks | 21.30.2 |
+| terraform-aws-modules/vpc | 6.8.0 |
+| terraform-aws-modules/eks-pod-identity | 2.11.0 |
+| Kubernetes no EKS | 1.37 (kagent 1.0 exige 1.37+; EKS 1.37 entrou em standard support em 01/10/2026) |
+| cert-manager | v1.21.3 |
+| clickhouse-operator | 0.0.8 (pin do README do langfuse-k8s) |
+| external-secrets | 2.15.0 |
+| external-dns | 1.24.0 |
+| kube-prometheus-stack | 93.10.0 |
+| opentelemetry-operator / collector | 0.129.2 / 0.183.2 |
+| langfuse (chart) | 2.2.6 (Langfuse v4) |
+| kagent + kagent-crds | 1.0.1 |
+| Grafana Tempo (opcional) | 3.2.1 |
+
+## Langfuse: opção enxuta
+
+Langfuse v4 precisa de Postgres, ClickHouse, Redis/Valkey e object storage. Aqui:
+
+- **Postgres, Valkey e ClickHouse no cluster** (subcharts do chart oficial + operator). Evita RDS e ElastiCache, que teriam custo horário e um teardown extra.
+- **S3 na conta AWS**, não SeaweedFS. É o que o [próprio chart recomenda](https://langfuse.com/self-hosting/deployment/kubernetes-helm) no lugar do object store bundled, e num dia de demo o bucket custa centavos.
+- ClickHouse com **1 réplica**. cert-manager e o operator sobem antes do chart.
+
+Senhas do Langfuse nascem em `random_password` e ficam só no state (gitignorado), via `set_sensitive`.
+
+## Ordem de deploy (quando houver OK)
+
+Nada disso foi executado neste esqueleto além de `fmt` / `validate`.
+
+```bash
+cp terraform.tfvars.example terraform.tfvars   # preencha domínio/zona/perfil
+terraform init
+# Se o provider Helm reclamar na primeira vez (cluster ainda não existe):
+terraform apply -target=module.vpc -target=module.eks
+terraform apply
+aws eks update-kubeconfig --name sre-day-kagent --region us-east-1
+# crie o secret no Secrets Manager se ainda não existir
+./scripts/install-kagent.sh
+# depois do primeiro login no Langfuse (org + projeto):
+LANGFUSE_PUBLIC_KEY=pk-... LANGFUSE_SECRET_KEY=sk-... ./scripts/configure-langfuse-otel.sh
+```
+
+1. VPC + NAT único + EKS Auto Mode (`system` e `general-purpose`) + Pod Identity agent.
+2. IAM Pod Identity, bucket S3, ACM (se houver domínio).
+3. cert-manager → clickhouse-operator → External Secrets / ExternalDNS / kube-prometheus-stack → OTel operator + collector → Langfuse → `platform-extras` (IngressClass, Ingresses, ClusterSecretStore, ExternalSecret).
+4. CLI `kagent install` com `values/kagent.yaml` (ModelConfig OpenAI + tracing no collector).
+5. Chaves de projeto do Langfuse no collector (o export OTLP só autentica depois desse passo).
+
+Hosts, com domínio: `kagent.<dominio>`, `grafana.<dominio>`, `langfuse.<dominio>`.
+
+## Custo horário estimado (us-east-1, On-Demand)
+
+Valores de **24/11/2026**, arredondados. São **estimativas** — o Auto Mode escolhe o instance type, e os preços mudam. Confira [EKS pricing](https://aws.amazon.com/eks/pricing/), [EC2 On-Demand](https://aws.amazon.com/ec2/pricing/on-demand/), [VPC/NAT](https://aws.amazon.com/vpc/pricing/) e [ELB](https://aws.amazon.com/elasticloadbalancing/pricing/).
+
+Hipótese de demo: ~2× `m7g.2xlarge` (8 vCPU / 32 GiB) para aguentar ClickHouse + Prometheus + Langfuse + workers do kagent.
+
+| Item | Fonte | Estimativa US$/h |
+| --- | --- | --- |
+| Control plane EKS (standard support) | [EKS pricing](https://aws.amazon.com/eks/pricing/) | 0,10 |
+| 2× m7g.2xlarge | ~2 × 0,3264 ([m7g.xlarge a 0,1632/h](https://cloud-credits.org/prices/ec2/m7g-xlarge/us-east-1) × 2) | ~0,65 |
+| Taxa Auto Mode (~12% do On-Demand, por tipo) | [EKS Auto Mode](https://aws.amazon.com/eks/pricing/) | ~0,08 |
+| NAT Gateway (1, single_nat_gateway) | 0,045/h + 0,045/GB | 0,045 + tráfego |
+| ALB (1, group sre-day) | 0,0225/h + LCU | ~0,03 |
+| IPv4 público (NAT + ENIs do ALB) | 0,005/h cada | ~0,015–0,025 |
+| EBS gp3 dos PVCs (dezenas de GB) | ~0,08/GB-mês | ~0,02–0,05 |
+| S3 + Secrets Manager + Route53 | mensal, irrelevante na hora | ~0,00 |
+| **Faixa mais provável, stack ociosa** | | **~0,95–1,50** |
+| Se o Auto Mode abrir 3 nós maiores | | **~1,80–2,50** |
+
+Um dia de talk (~8 h) fica em torno de **US$ 8–20**. 24 h ligados: ~US$ 25–40. Fim de semana esquecido: ~US$ 50–80. OpenAI é à parte (tokens). Não deixe o cluster ligado depois da demo.
+
+## Teardown
+
+```bash
+./scripts/teardown.sh   # pede para digitar "destroy"
+```
+
+O script apaga os Ingress (para o Auto Mode derrubar o ALB), desinstala o kagent que a CLI instalou fora do state, e roda `terraform destroy`. Depois confira ALB, NAT, cluster e o bucket. O secret da OpenAI no Secrets Manager **não** é apagado.
+
+## Validação local (sem AWS)
+
+```bash
+terraform init -backend=false
+terraform fmt -recursive
+terraform validate
+```
+
+## Apêndice
+
+Slack / OpenClaw: [`appendix/slack-kagent.md`](appendix/slack-kagent.md). No kagent 1.0 o `AgentHarness` saiu; o caminho é A2A ou um Harness `byo`.

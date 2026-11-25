@@ -1,0 +1,35 @@
+{{- if .Values.enableDNS }}
+{{- $hosts := list
+      (dict "name" "kagent"  "cfg" .Values.kagent)
+      (dict "name" "grafana" "cfg" .Values.grafana)
+      (dict "name" "langfuse" "cfg" .Values.langfuse)
+}}
+{{- range $hosts }}
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ .name }}
+  namespace: {{ .cfg.namespace }}
+  annotations:
+    alb.ingress.kubernetes.io/scheme: internet-facing
+    alb.ingress.kubernetes.io/target-type: ip
+    alb.ingress.kubernetes.io/group.name: sre-day
+    alb.ingress.kubernetes.io/listen-ports: '[{"HTTP":80},{"HTTPS":443}]'
+    alb.ingress.kubernetes.io/ssl-redirect: "443"
+    alb.ingress.kubernetes.io/certificate-arn: {{ $.Values.acmCertificateArn | quote }}
+spec:
+  ingressClassName: alb
+  rules:
+    - host: {{ .cfg.host | quote }}
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ .cfg.serviceName }}
+                port:
+                  number: {{ .cfg.servicePort }}
+{{- end }}
+{{- end }}

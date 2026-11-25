@@ -1,0 +1,33 @@
+# Pattern based on the official terraform-aws-modules EKS Auto Mode example
+# and the AWS "Set up Amazon EKS cluster ... using Terraform" auto-mode walkthrough:
+# https://docs.aws.amazon.com/eks/latest/userguide/ml-cluster-setup-tf.html
+# https://registry.terraform.io/modules/terraform-aws-modules/eks/aws/21.30.2/examples/eks-auto-mode
+
+module "eks" {
+  source  = "terraform-aws-modules/eks/aws"
+  version = "21.30.2"
+
+  name               = var.cluster_name
+  kubernetes_version = var.kubernetes_version
+
+  endpoint_public_access                   = true
+  enable_cluster_creator_admin_permissions = true
+
+  vpc_id     = module.vpc.vpc_id
+  subnet_ids = module.vpc.private_subnets
+
+  compute_config = {
+    enabled    = true
+    node_pools = ["system", "general-purpose"]
+  }
+
+  # Auto Mode already manages networking, storage and load balancing.
+  # Pod Identity agent is required for the add-on IAM associations below.
+  addons = {
+    eks-pod-identity-agent = {
+      before_compute = true
+    }
+  }
+
+  tags = local.tags
+}

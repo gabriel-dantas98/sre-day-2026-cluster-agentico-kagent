@@ -1,0 +1,23 @@
+# Copy to terraform.tfvars (gitignored). Do not put secrets here.
+# terraform apply is NOT done in this repo until Gabs says so.
+
+region       = "us-east-1"
+# aws_profile  = "gabsdevops"
+cluster_name = "sre-day-kagent"
+
+# kagent 1.0 needs Kubernetes 1.37+ (EKS 1.37 is on standard support).
+kubernetes_version = "1.37"
+
+# Public Route53 zone that you already own. Leave empty to skip DNS/TLS
+# and use the ALB hostname from `kubectl get ingress -A`.
+domain_name     = ""
+route53_zone_id = ""
+
+# Existing Secrets Manager secret. Create it yourself; Terraform does not
+# write the key. JSON: {"OPENAI_API_KEY":"sk-..."}
+openai_secretsmanager_secret_name = "sre-day/kagent/openai"
+
+enable_tempo     = false
+enable_helm_apps = true
+
+kagent_openai_model = "gpt-4.1-mini"

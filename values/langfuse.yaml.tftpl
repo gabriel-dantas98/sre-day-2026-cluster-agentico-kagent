@@ -1,0 +1,50 @@
+# Lean demo option (see README for why):
+# - in-cluster Postgres, Valkey and ClickHouse (no RDS / ElastiCache hourly cost)
+# - AWS S3 instead of SeaweedFS (Langfuse's recommended blob store; pennies on a 1-day demo)
+# ClickHouse operator + cert-manager are installed as separate Helm releases.
+langfuse:
+  serviceAccount:
+    create: true
+    name: langfuse
+  features:
+    telemetryEnabled: false
+    signUpDisabled: false
+  nextauth:
+    url: ${nextauth_url}
+  ingress:
+    enabled: false
+
+postgresql:
+  deploy: true
+  auth:
+    username: langfuse
+    database: langfuse
+
+redis:
+  deploy: true
+  auth:
+    enabled: true
+    username: "default"
+
+clickhouse:
+  deploy: true
+  crdCheck: true
+  cluster:
+    enabled: true
+    replicas: 1
+
+s3:
+  deploy: false
+  storageProvider: s3
+  bucket: "${s3_bucket}"
+  region: "${s3_region}"
+  endpoint: "${s3_endpoint}"
+  forcePathStyle: false
+  eventUpload:
+    prefix: events/
+  batchExport:
+    prefix: exports/
+  mediaUpload:
+    prefix: media/
+# accessKeyId / secretAccessKey left empty on purpose: the AWS SDK uses
+# EKS Pod Identity on the `langfuse` ServiceAccount.

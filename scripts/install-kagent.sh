@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+# Install kagent 1.0 + Agent Substrate after the Terraform platform is up.
+# Does NOT print secret values. Does NOT create AWS resources.
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+NS="${KAGENT_NAMESPACE:-kagent}"
+VERSION="${KAGENT_CHART_VERSION:-1.0.1}"
+VALUES="${ROOT}/values/kagent.yaml"
+
+need() { command -v "$1" >/dev/null || { echo "missing dependency: $1" >&2; exit 1; }; }
+need kubectl
+need helm
+
+echo "waiting for ExternalSecret to create ${NS}/kagent-openai (no values are printed)..."
+for i in $(seq 1 60); do
+  if kubectl get secret kagent-openai -n "$NS" >/dev/null 2>&1; then
+    echo "secret kagent-openai is present"
+    break
+  fi
+  if [ "$i" -eq 60 ]; then
+    echo "timed out waiting for kagent-openai."
+    echo "create the Secrets Manager secret (JSON key OPENAI_API_KEY) and retry." >&2
+    exit 1
+  fi
+  sleep 5
+done
+
+# Official Helm path is long (CA/JWT pools, kubectl-ate, shared Postgres).
+# For the talk, the evaluation installer is the supported short path:
+# https://kagent.dev/docs/kagent/latest/setup/installation/
+if command -v kagent >/dev/null; then
+  echo "using kagent CLI ${VERSION}"
+  echo "the CLI may try to create kagent-openai; it already exists from External Secrets — that is fine if it does not overwrite."
+  kagent install --version "v${VERSION#v}" --namespace "$NS" --values "$VALUES" || {
+    echo "kagent install failed; falling through to Helm CRD install + documented Helm steps." >&2
+  }
+else
+  echo "kagent CLI not found. Installing CRDs, then stopping before the identity pools."
+  echo "install the CLI from https://kagent.dev/docs/kagent/latest/setup/installation/ and re-run,"
+  echo "or follow the official 'Install with Helm' section (kubectl-ate CA/JWT pools + Postgres)."
+  helm upgrade --install kagent-crds \
+    oci://ghcr.io/kagent-dev/kagent/helm/kagent-crds \
+    --version "$VERSION" \
+    --namespace "$NS" --create-namespace --wait
+  kubectl label namespace "$NS" ate.dev/api-access=true --overwrite
+  echo "CRDs are in place. Finish with the official Helm install (substrate + kagent) using $VALUES"
+  exit 2
+fi
+
+kubectl label namespace "$NS" ate.dev/api-access=true --overwrite
+echo "kagent install attempted. check: kubectl get pods -n $NS && kubectl get pods -n ate-system"
