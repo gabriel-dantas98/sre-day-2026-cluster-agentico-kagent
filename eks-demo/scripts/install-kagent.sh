@@ -36,7 +36,14 @@ if command -v kagent >/dev/null; then
   echo "using kagent CLI $(kagent version 2>/dev/null | tr '\n' ' ') config=$CONFIG"
   echo "kagent-openai already exists from External Secrets; the CLI should not need to overwrite it."
   kagent --config "$CONFIG" install --namespace "$NS" --profile minimal --provider OpenAI || {
-    echo "kagent install failed; falling through to Helm CRD install + documented Helm steps." >&2
+    echo "kagent CLI install failed (often missing OPENAI_API_KEY for --set-file)." >&2
+    echo "If substrate is already up, installing the kagent chart from $VALUES without embedding the API key."
+    kubectl label namespace "$NS" ate.dev/api-access=true --overwrite
+    helm upgrade --install kagent \
+      oci://ghcr.io/kagent-dev/kagent/helm/kagent \
+      --version "$VERSION" \
+      --namespace "$NS" --timeout 12m --wait \
+      -f "$VALUES"
   }
 else
   echo "kagent CLI not found. Installing CRDs, then stopping before the identity pools."
