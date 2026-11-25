@@ -1,0 +1,90 @@
+# Fuso — bug-developer. Beginner compact biped.
+# Style mass: Primity Baby / Tinpet-M (not a beetle). Brand: Claude / Anthropic.
+id: bug-developer
+callsign: Fuso
+role: Bug-developer
+ink: inkw
+idle:
+  frames: 4
+  ms: 200
+  channels:
+    bob: [0, 1, 2, 1]
+    head: [0, 0, 1, 0]
+    arm_f: [0, 0, 1, 0]
+    arm_r: [0, 1, 1, 0]
+    extra: [0, 1, 2, 3]
+    companion: [0, -1, 0, 1]
+
+motion:
+  lift: 0
+palette:
+  # aliases -> locked ramps / colors in palette-ax.json
+  body: cl          # Claude orange #D97757 ramp
+  accent: cr        # cream
+  tool: stl
+  visor: vis
+  ink: inkw
+emblem:
+  brand: Claude / Anthropic
+  medal: claude
+  badge: claude
+  hex: "#D97757"
+parts:
+  # back to front
+  - id: arm_rear
+    outline: inkw
+    pose_y: bob
+    shapes:
+      - {type: sphere, c: [36, 50], r: 6.4, ramp: body}
+      - {type: capsule, a: [34, 56], b: [24, 66], r: 5.2, ramp: body, b_pose_y: arm_r}
+      - {type: sphere, c: [22, 68], r: 4.2, ramp: accent, pose_y: arm_r}
+      - {type: capsule, a: [22, 70], b: [16, 80], r: 1.8, ramp: tool, pose_y: arm_r}
+      - {type: ellipsoid, c: [14, 86], rx: 8.4, ry: 8.4, ramp: tool, pose_y: arm_r}
+      - {type: ellipsoid, c: [14, 86], rx: 5.8, ry: 5.8, ramp: visor, pose_y: arm_r}
+      - {type: pixel, at: [12, 83], color: vis3, pose_y: arm_r}
+      - {type: pixel, at: [11, 84], color: vis3, pose_y: arm_r}
+  - id: legs
+    outline: inkw
+    shapes:
+      - {type: capsule, a: [40, 82], b: [30, 100], r: 7.2, ramp: body, a_pose_y: bob}
+      - {type: ellipsoid, c: [28, 105], rx: 10.5, ry: 5.8, ramp: body}
+      - {type: ellipsoid, c: [28, 108], rx: 10.6, ry: 2.8, ramp: accent}
+      - {type: capsule, a: [56, 82], b: [68, 98], r: 7.6, ramp: body, a_pose_y: bob}
+      - {type: ellipsoid, c: [72, 105], rx: 11.0, ry: 6.0, ramp: body}
+      - {type: ellipsoid, c: [72, 108], rx: 11.2, ry: 2.8, ramp: accent}
+      - {type: sphere, c: [36, 92], r: 4.2, ramp: accent, pose_y: bob, pose_y_scale: 0.5}
+      - {type: sphere, c: [62, 91], r: 4.4, ramp: accent, pose_y: bob, pose_y_scale: 0.5}
+  - id: torso
+    outline: inkw
+    pose_y: bob
+    shapes:
+      - {type: ellipsoid, c: [50, 72], rx: 12.0, ry: 8.0, ramp: body}
+      - {type: ellipsoid, c: [52, 56], rx: 16.5, ry: 15.0, ramp: body}
+      - {type: ellipsoid, c: [56, 58], rx: 8.0, ry: 7.0, ramp: accent}
+      - {type: badge, c: [58, 58], kind: claude}
+      - {type: ellipsoid, c: [52, 44], rx: 7.0, ry: 3.6, ramp: accent}
+  - id: head
+    outline: inkw
+    pose_y: bob
+    shapes:
+      - {type: ellipsoid, c: [36, 28], rx: 6.0, ry: 7.4, ramp: body, pose_y: head}
+      - {type: ellipsoid, c: [50, 26], rx: 17.0, ry: 16.5, ramp: body, pose_y: head}
+      - {type: ellipsoid, c: [66, 30], rx: 5.6, ry: 7.0, ramp: body, pose_y: head}
+      - {type: ellipsoid, c: [58, 36], rx: 8.6, ry: 6.4, ramp: accent, pose_y: head}
+      - {type: rrect, box: [46, 26, 66, 33], rad: 2, ramp: visor, axis: y, pose_y: head}
+      - {type: pixel, at: [48, 27], color: vis3, pose_y: head}
+      - {type: pixel, at: [49, 27], color: vis3, pose_y: head}
+      - {type: pixel, at: [50, 28], color: vis3, pose_y: head}
+      - {type: medal, c: [44, 16], icon: claude, ramp: accent, pose_y: head}
+  - id: arm_front
+    outline: inkw
+    pose_y: bob
+    shapes:
+      - {type: sphere, c: [66, 51], r: 6.6, ramp: body}
+      - {type: capsule, a: [68, 57], b: [76, 68], r: 5.4, ramp: body, b_pose_y: arm_f}
+      - {type: sphere, c: [78, 70], r: 4.4, ramp: accent, pose_y: arm_f}
+      - {type: capsule, a: [80, 72], b: [86, 86], r: 2.4, ramp: tool, pose_y: arm_f}
+      - {type: capsule, a: [86, 86], b: [94, 82], r: 2.0, ramp: tool, pose_y: arm_f}
+      - {type: sphere, c: [94, 82], r: 2.2, ramp: tool, pose_y: arm_f}
+      - {type: capsule, a: [86, 88], b: [93, 94], r: 2.0, ramp: tool, pose_y: arm_f}
+      - {type: sphere, c: [93, 94], r: 2.2, ramp: tool, pose_y: arm_f}

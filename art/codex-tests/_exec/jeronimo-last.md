@@ -1,0 +1,3 @@
+Saved to [jeronimo-front-v1-raw.png](/workspace/sre-day-2026/art/codex-tests/jeronimo-front/jeronimo-front-v1-raw.png).
+
+Jerônimo faces forward in chunky ivory-and-gold armor, with an oversized open-book helmet, cyan eyes within a dark visor, rounded shoulders, and short, heavy boots. He holds a burgundy book and wears a small abstract chest mark, rendered with dark pixel outlines and stepped shading on a transparent background.

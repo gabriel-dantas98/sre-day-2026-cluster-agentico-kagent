@@ -1,0 +1,19 @@
+{
+  "peft_type": "LORA",
+  "base_model_name_or_path": "stable-diffusion-v1-5/stable-diffusion-v1-5",
+  "revision": null,
+  "task_type": null,
+  "inference_mode": true,
+  "r": 16,
+  "lora_alpha": 16,
+  "lora_dropout": 0.0,
+  "target_modules": [
+    "to_k",
+    "to_q",
+    "to_v",
+    "to_out.0"
+  ],
+  "init_lora_weights": "gaussian",
+  "use_rslora": false,
+  "bias": "none"
+}

@@ -1,0 +1,587 @@
+{
+  "source": "https://medarot.meowcorp.us/wiki/Category:Medarot_sprites_from_Medabots_AX",
+  "api": "https://medarot.meowcorp.us/w/api.php",
+  "fetched_at": "2026-11-25T03:59:43.571Z",
+  "count": 64,
+  "bytes": 90456,
+  "downloaded": 64,
+  "skipped": 0,
+  "files": [
+    {
+      "name": "AX-Acehorn-Front.gif",
+      "title": "File:AX-Acehorn-Front.gif",
+      "url": "https://medarot.meowcorp.us/w/images/9/90/AX-Acehorn-Front.gif",
+      "sha256": "b072141e8f097d90d627b5463e4fcae24ded3ab919053c6901ae5c33ffe4cc6a",
+      "bytes": 1503,
+      "width": 82,
+      "height": 104
+    },
+    {
+      "name": "AX-Acehorn-Side.gif",
+      "title": "File:AX-Acehorn-Side.gif",
+      "url": "https://medarot.meowcorp.us/w/images/9/97/AX-Acehorn-Side.gif",
+      "sha256": "0414a453e555f6af93f2c26bfaf8e68110f04ae87ef2febf03fdcb922fea925b",
+      "bytes": 1397,
+      "width": 68,
+      "height": 102
+    },
+    {
+      "name": "AX-Arcbeetle-Front.gif",
+      "title": "File:AX-Arcbeetle-Front.gif",
+      "url": "https://medarot.meowcorp.us/w/images/f/f6/AX-Arcbeetle-Front.gif",
+      "sha256": "c71849da3d81e3d8a1f41ca961dcc1863f7ba8429f744d1a2c9df407ae2ec231",
+      "bytes": 1762,
+      "width": 86,
+      "height": 100
+    },
+    {
+      "name": "AX-Arcbeetle-Side.gif",
+      "title": "File:AX-Arcbeetle-Side.gif",
+      "url": "https://medarot.meowcorp.us/w/images/3/37/AX-Arcbeetle-Side.gif",
+      "sha256": "8c3847cc8019f1e781f3b8494f8d3efc1f636376a8905692c24f06c3eed29dfa",
+      "bytes": 1395,
+      "width": 68,
+      "height": 100
+    },
+    {
+      "name": "AX-Belzelga-Front.gif",
+      "title": "File:AX-Belzelga-Front.gif",
+      "url": "https://medarot.meowcorp.us/w/images/1/15/AX-Belzelga-Front.gif",
+      "sha256": "69b37828ca0d12f3830a653ba024bfb9eb21131ab834fa86c030e588337f902a",
+      "bytes": 1752,
+      "width": 82,
+      "height": 104
+    },
+    {
+      "name": "AX-Belzelga-Side.gif",
+      "title": "File:AX-Belzelga-Side.gif",
+      "url": "https://medarot.meowcorp.us/w/images/6/6a/AX-Belzelga-Side.gif",
+      "sha256": "5df540d8613877c7b96a9732ba13936edc461dce20f4937e6fff7121f0a1a9e0",
+      "bytes": 1446,
+      "width": 78,
+      "height": 102
+    },
+    {
+      "name": "AX-Bluesdog-Front.gif",
+      "title": "File:AX-Bluesdog-Front.gif",
+      "url": "https://medarot.meowcorp.us/w/images/d/d4/AX-Bluesdog-Front.gif",
+      "sha256": "b8cf664e88f935ee5db4fca252438d09d50705aac51043d5a308f95ac59023ad",
+      "bytes": 1652,
+      "width": 106,
+      "height": 104
+    },
+    {
+      "name": "AX-Bluesdog-Side.gif",
+      "title": "File:AX-Bluesdog-Side.gif",
+      "url": "https://medarot.meowcorp.us/w/images/e/e4/AX-Bluesdog-Side.gif",
+      "sha256": "c3ec3737c3238908896587c41b2cab1a5aeb3df50d2fde9a7a70a5327976ff99",
+      "bytes": 1332,
+      "width": 72,
+      "height": 104
+    },
+    {
+      "name": "AX-Crimson_King-Front.gif",
+      "title": "File:AX-Crimson King-Front.gif",
+      "url": "https://medarot.meowcorp.us/w/images/9/9a/AX-Crimson_King-Front.gif",
+      "sha256": "9010bbed24b3856f5d0ad1b11f95059c856f46d9064ed688753772ea28ccb898",
+      "bytes": 1784,
+      "width": 106,
+      "height": 102
+    },
+    {
+      "name": "AX-Crimson_King-Side.gif",
+      "title": "File:AX-Crimson King-Side.gif",
+      "url": "https://medarot.meowcorp.us/w/images/f/f0/AX-Crimson_King-Side.gif",
+      "sha256": "8960de888adbda81f99133723e6a42b2cd965fb1d3373d16b7468647749db133",
+      "bytes": 1393,
+      "width": 72,
+      "height": 104
+    },
+    {
+      "name": "AX-DonDoguu-Front.gif",
+      "title": "File:AX-DonDoguu-Front.gif",
+      "url": "https://medarot.meowcorp.us/w/images/5/52/AX-DonDoguu-Front.gif",
+      "sha256": "06dc70bbc5449c5d9fcdb9aff624bd5d86bde161b7a25501e44d4d19500429a0",
+      "bytes": 1478,
+      "width": 102,
+      "height": 96
+    },
+    {
+      "name": "AX-DonDoguu-Side.gif",
+      "title": "File:AX-DonDoguu-Side.gif",
+      "url": "https://medarot.meowcorp.us/w/images/f/ff/AX-DonDoguu-Side.gif",
+      "sha256": "b3b1a93d16380a30b6d33f3ad96566ae3e5cabe3e2be924cfababd3796b14931",
+      "bytes": 987,
+      "width": 60,
+      "height": 94
+    },
+    {
+      "name": "AX-Empress_Patra-Front.gif",
+      "title": "File:AX-Empress Patra-Front.gif",
+      "url": "https://medarot.meowcorp.us/w/images/8/87/AX-Empress_Patra-Front.gif",
+      "sha256": "56739aeb45b6fc138a6393563781c9ef71732547edf94f68ae5cb79a419f1781",
+      "bytes": 1453,
+      "width": 82,
+      "height": 98
+    },
+    {
+      "name": "AX-Empress_Patra-Side.gif",
+      "title": "File:AX-Empress Patra-Side.gif",
+      "url": "https://medarot.meowcorp.us/w/images/6/67/AX-Empress_Patra-Side.gif",
+      "sha256": "dedc9f35450155ce39ac9eefee23a98b289bda0934fcd0d6dc95ebce3a27b726",
+      "bytes": 1280,
+      "width": 64,
+      "height": 96
+    },
+    {
+      "name": "AX-Flame_Tisara-Front.gif",
+      "title": "File:AX-Flame Tisara-Front.gif",
+      "url": "https://medarot.meowcorp.us/w/images/b/bc/AX-Flame_Tisara-Front.gif",
+      "sha256": "44ad0e8c009d8b7b0ba7401d25d5474c3b83445a5030e88e45cbbe4b496df353",
+      "bytes": 1747,
+      "width": 90,
+      "height": 110
+    },
+    {
+      "name": "AX-Flame_Tisara-Side.gif",
+      "title": "File:AX-Flame Tisara-Side.gif",
+      "url": "https://medarot.meowcorp.us/w/images/4/4b/AX-Flame_Tisara-Side.gif",
+      "sha256": "729dc2dde0547bdd8e19366357717c1f9e58a234c4f58679934da2979db8e15f",
+      "bytes": 1459,
+      "width": 78,
+      "height": 108
+    },
+    {
+      "name": "AX-Frappe-Front.gif",
+      "title": "File:AX-Frappe-Front.gif",
+      "url": "https://medarot.meowcorp.us/w/images/e/e7/AX-Frappe-Front.gif",
+      "sha256": "43c76fc818ddbbc18f2dcc39ad02d6fea857541e0796925bf925f5145572010a",
+      "bytes": 1326,
+      "width": 90,
+      "height": 88
+    },
+    {
+      "name": "AX-Frappe-Side.gif",
+      "title": "File:AX-Frappe-Side.gif",
+      "url": "https://medarot.meowcorp.us/w/images/a/ab/AX-Frappe-Side.gif",
+      "sha256": "984aba4658d5ebe9d86b27710bd64282f88b04f19e24747688aa390229b4b99f",
+      "bytes": 1193,
+      "width": 70,
+      "height": 90
+    },
+    {
+      "name": "AX-God_Emperor-Front.gif",
+      "title": "File:AX-God Emperor-Front.gif",
+      "url": "https://medarot.meowcorp.us/w/images/0/0e/AX-God_Emperor-Front.gif",
+      "sha256": "70571fccaaed0f9d1286f40c6f0789e2345d19c90d63e5e1b94c624a8c5fb9aa",
+      "bytes": 2311,
+      "width": 106,
+      "height": 116
+    },
+    {
+      "name": "AX-God_Emperor-Side.gif",
+      "title": "File:AX-God Emperor-Side.gif",
+      "url": "https://medarot.meowcorp.us/w/images/4/48/AX-God_Emperor-Side.gif",
+      "sha256": "17b30d49739ea375411764d1b73ea2cd370637099164ab5e643108df7199cd7b",
+      "bytes": 1743,
+      "width": 94,
+      "height": 108
+    },
+    {
+      "name": "AX-HellPhoenix-Front.gif",
+      "title": "File:AX-HellPhoenix-Front.gif",
+      "url": "https://medarot.meowcorp.us/w/images/0/0d/AX-HellPhoenix-Front.gif",
+      "sha256": "9d2b1b089c9b640dfba519c3fa431a4dcfc70c7b6ae2fbfbdea21c1294b222a6",
+      "bytes": 1669,
+      "width": 90,
+      "height": 88
+    },
+    {
+      "name": "AX-HellPhoenix-Side.gif",
+      "title": "File:AX-HellPhoenix-Side.gif",
+      "url": "https://medarot.meowcorp.us/w/images/b/b2/AX-HellPhoenix-Side.gif",
+      "sha256": "10980663f0ffd0ff48cf8407ff27abbf497fb6a91f54dfdc40686c2e9fa3c5eb",
+      "bytes": 1461,
+      "width": 74,
+      "height": 86
+    },
+    {
+      "name": "AX-Ka_O'_Lantern-Front.gif",
+      "title": "File:AX-Ka O' Lantern-Front.gif",
+      "url": "https://medarot.meowcorp.us/w/images/2/2a/AX-Ka_O%27_Lantern-Front.gif",
+      "sha256": "b7f2c4a04dea07d3b7d56a07f7e951704131db05a8051eaef64dbd24ad31f8a6",
+      "bytes": 1629,
+      "width": 86,
+      "height": 102
+    },
+    {
+      "name": "AX-Ka_O'_Lantern-Side.gif",
+      "title": "File:AX-Ka O' Lantern-Side.gif",
+      "url": "https://medarot.meowcorp.us/w/images/8/8b/AX-Ka_O%27_Lantern-Side.gif",
+      "sha256": "3c51e51526fd569d4a742e7a8f1d4dccd7b42c7ee397102824f2c34747a61001",
+      "bytes": 1262,
+      "width": 66,
+      "height": 100
+    },
+    {
+      "name": "AX-Kanehachi_Mk2-Front.gif",
+      "title": "File:AX-Kanehachi Mk2-Front.gif",
+      "url": "https://medarot.meowcorp.us/w/images/e/e8/AX-Kanehachi_Mk2-Front.gif",
+      "sha256": "e2eac7575e40383b3a4f34560e64ea819641e3a139995ea4776e8bb36a447f59",
+      "bytes": 1398,
+      "width": 70,
+      "height": 102
+    },
+    {
+      "name": "AX-Kanehachi_Mk2-Side.gif",
+      "title": "File:AX-Kanehachi Mk2-Side.gif",
+      "url": "https://medarot.meowcorp.us/w/images/8/89/AX-Kanehachi_Mk2-Side.gif",
+      "sha256": "82dfb7e4b70937642a64231f87e03cfe3306063cad11b12f7091e98745922496",
+      "bytes": 1233,
+      "width": 70,
+      "height": 104
+    },
+    {
+      "name": "AX-Keithturtle-Front.gif",
+      "title": "File:AX-Keithturtle-Front.gif",
+      "url": "https://medarot.meowcorp.us/w/images/8/83/AX-Keithturtle-Front.gif",
+      "sha256": "472e790051886492156c4629887a0ad50a31a77c455c2f618dd2ba8c2f9c2794",
+      "bytes": 1551,
+      "width": 94,
+      "height": 92
+    },
+    {
+      "name": "AX-Keithturtle-Side.gif",
+      "title": "File:AX-Keithturtle-Side.gif",
+      "url": "https://medarot.meowcorp.us/w/images/2/2b/AX-Keithturtle-Side.gif",
+      "sha256": "d1a91d5bace7136756bb524a18fc2d4dcc62e5c81cd81affb0486e8852daf269",
+      "bytes": 1178,
+      "width": 68,
+      "height": 92
+    },
+    {
+      "name": "AX-Knight_Armor-Front.gif",
+      "title": "File:AX-Knight Armor-Front.gif",
+      "url": "https://medarot.meowcorp.us/w/images/6/64/AX-Knight_Armor-Front.gif",
+      "sha256": "890615d44c15287bf1d0dd0848c1b57c2d0f9fee0941c638faaf342681bfd0ea",
+      "bytes": 1533,
+      "width": 94,
+      "height": 96
+    },
+    {
+      "name": "AX-Knight_Armor-Side.gif",
+      "title": "File:AX-Knight Armor-Side.gif",
+      "url": "https://medarot.meowcorp.us/w/images/5/51/AX-Knight_Armor-Side.gif",
+      "sha256": "68d5d1cea815b1c6bacdcbcf60a18716febf52276d941c341eb4a25e196fc6e5",
+      "bytes": 1360,
+      "width": 70,
+      "height": 102
+    },
+    {
+      "name": "AX-Le_Villain-Front.gif",
+      "title": "File:AX-Le Villain-Front.gif",
+      "url": "https://medarot.meowcorp.us/w/images/3/3d/AX-Le_Villain-Front.gif",
+      "sha256": "8bb9f9dc235316be1c6ed354ab6734dab8fcb4871d6abad88ea2ddf476b5d5ae",
+      "bytes": 1648,
+      "width": 90,
+      "height": 110
+    },
+    {
+      "name": "AX-Le_Villain-Side.gif",
+      "title": "File:AX-Le Villain-Side.gif",
+      "url": "https://medarot.meowcorp.us/w/images/4/44/AX-Le_Villain-Side.gif",
+      "sha256": "4be6a24353190795d735ff0e322ac4a46a45dd34a83d41e94cd80f3456a93b20",
+      "bytes": 1268,
+      "width": 72,
+      "height": 102
+    },
+    {
+      "name": "AX-Marine_Killer-Front.gif",
+      "title": "File:AX-Marine Killer-Front.gif",
+      "url": "https://medarot.meowcorp.us/w/images/8/8e/AX-Marine_Killer-Front.gif",
+      "sha256": "f9ee45d2b7c5a3df5e889b9f00ae7f839a537638fbe572445f8689854461596b",
+      "bytes": 1463,
+      "width": 86,
+      "height": 96
+    },
+    {
+      "name": "AX-Marine_Killer-Side.gif",
+      "title": "File:AX-Marine Killer-Side.gif",
+      "url": "https://medarot.meowcorp.us/w/images/5/55/AX-Marine_Killer-Side.gif",
+      "sha256": "6c24097625799d07eeb8638b144bd2cbc8a9e44e5fd23984cc934f56321b6acb",
+      "bytes": 1218,
+      "width": 88,
+      "height": 86
+    },
+    {
+      "name": "AX-Metabee-Front.gif",
+      "title": "File:AX-Metabee-Front.gif",
+      "url": "https://medarot.meowcorp.us/w/images/6/61/AX-Metabee-Front.gif",
+      "sha256": "d5a9d83c82709b687a602e02e043e3c6a2d60a5da568ea37de9f9c337751a356",
+      "bytes": 1805,
+      "width": 92,
+      "height": 104
+    },
+    {
+      "name": "AX-Metabee-Side.gif",
+      "title": "File:AX-Metabee-Side.gif",
+      "url": "https://medarot.meowcorp.us/w/images/7/78/AX-Metabee-Side.gif",
+      "sha256": "2da63e8f8c44b95dcef86601c01232f40f6dec5367d967dcaf0a32993f200fc7",
+      "bytes": 1419,
+      "width": 66,
+      "height": 108
+    },
+    {
+      "name": "AX-NinNinja-Front.gif",
+      "title": "File:AX-NinNinja-Front.gif",
+      "url": "https://medarot.meowcorp.us/w/images/0/08/AX-NinNinja-Front.gif",
+      "sha256": "f1e4978e836c29f99ef5fe57c152aed1fe548835226eaca98018f01306341bf5",
+      "bytes": 1490,
+      "width": 110,
+      "height": 92
+    },
+    {
+      "name": "AX-NinNinja-Side.gif",
+      "title": "File:AX-NinNinja-Side.gif",
+      "url": "https://medarot.meowcorp.us/w/images/c/cb/AX-NinNinja-Side.gif",
+      "sha256": "37e2fe55af82dde3f6a9d1aabd3954b7bb0485c2cfa5e955f959cdf6f001cde7",
+      "bytes": 1112,
+      "width": 66,
+      "height": 92
+    },
+    {
+      "name": "AX-Peppercat-Front.gif",
+      "title": "File:AX-Peppercat-Front.gif",
+      "url": "https://medarot.meowcorp.us/w/images/4/44/AX-Peppercat-Front.gif",
+      "sha256": "ad96248bd6ab44a1e67cf8b2b6fc5185d80214bd41c287d7dbc581e1004b8432",
+      "bytes": 1743,
+      "width": 106,
+      "height": 96
+    },
+    {
+      "name": "AX-Peppercat-Side.gif",
+      "title": "File:AX-Peppercat-Side.gif",
+      "url": "https://medarot.meowcorp.us/w/images/2/20/AX-Peppercat-Side.gif",
+      "sha256": "08e44557aac24d1eae602e7c190e52e232ac3f247972883f70381478339a1a6d",
+      "bytes": 1268,
+      "width": 70,
+      "height": 100
+    },
+    {
+      "name": "AX-Primity_Baby-Front.gif",
+      "title": "File:AX-Primity Baby-Front.gif",
+      "url": "https://medarot.meowcorp.us/w/images/0/09/AX-Primity_Baby-Front.gif",
+      "sha256": "1de1e44fc9a629e4c11592480984782abbb10121189cfc63bdf9bc5017eb09a8",
+      "bytes": 1647,
+      "width": 90,
+      "height": 102
+    },
+    {
+      "name": "AX-Primity_Baby-Side.gif",
+      "title": "File:AX-Primity Baby-Side.gif",
+      "url": "https://medarot.meowcorp.us/w/images/d/d8/AX-Primity_Baby-Side.gif",
+      "sha256": "12db192a06197d04bd6825ff84dc011f04987464b81d83e8d1e3c8d4685348a4",
+      "bytes": 1388,
+      "width": 62,
+      "height": 104
+    },
+    {
+      "name": "AX-Pure_Mermaid-Front.gif",
+      "title": "File:AX-Pure Mermaid-Front.gif",
+      "url": "https://medarot.meowcorp.us/w/images/d/d2/AX-Pure_Mermaid-Front.gif",
+      "sha256": "9fba0ca92a67efaee9a4202432ca1d8c7c171d848c97a7bca640a9861a77fb10",
+      "bytes": 1492,
+      "width": 78,
+      "height": 94
+    },
+    {
+      "name": "AX-Pure_Mermaid-Side.gif",
+      "title": "File:AX-Pure Mermaid-Side.gif",
+      "url": "https://medarot.meowcorp.us/w/images/e/e0/AX-Pure_Mermaid-Side.gif",
+      "sha256": "9657dae4cdb0b3ec5b3cb190787d06cef744aeb3a4450beb984bcf0bbfb6de56",
+      "bytes": 1271,
+      "width": 84,
+      "height": 92
+    },
+    {
+      "name": "AX-Pururun_Jelly-Front.gif",
+      "title": "File:AX-Pururun Jelly-Front.gif",
+      "url": "https://medarot.meowcorp.us/w/images/2/28/AX-Pururun_Jelly-Front.gif",
+      "sha256": "d59c3b81f711170f24730b9d2666ab3100453a49c51c29ba69f6a3ab3e2233f1",
+      "bytes": 1315,
+      "width": 82,
+      "height": 88
+    },
+    {
+      "name": "AX-Pururun_Jelly-Side.gif",
+      "title": "File:AX-Pururun Jelly-Side.gif",
+      "url": "https://medarot.meowcorp.us/w/images/3/3d/AX-Pururun_Jelly-Side.gif",
+      "sha256": "69ca346735a7183f0ceb3930dcfbe86450e9f63b8dc4134568dd66e5ee870070",
+      "bytes": 1069,
+      "width": 56,
+      "height": 86
+    },
+    {
+      "name": "AX-Rokusho-Front.gif",
+      "title": "File:AX-Rokusho-Front.gif",
+      "url": "https://medarot.meowcorp.us/w/images/1/1b/AX-Rokusho-Front.gif",
+      "sha256": "98d68252a7d68828e4678842299d36e344ffafd8ac12d043df3c30f966516a88",
+      "bytes": 1659,
+      "width": 94,
+      "height": 110
+    },
+    {
+      "name": "AX-Rokusho-Side.gif",
+      "title": "File:AX-Rokusho-Side.gif",
+      "url": "https://medarot.meowcorp.us/w/images/d/d2/AX-Rokusho-Side.gif",
+      "sha256": "e8e2ee2fac394d909e4d8845c38b2193a3f0058805f39a7e311236e83afe5b13",
+      "bytes": 1255,
+      "width": 60,
+      "height": 112
+    },
+    {
+      "name": "AX-Sailor-Multi-Front.gif",
+      "title": "File:AX-Sailor-Multi-Front.gif",
+      "url": "https://medarot.meowcorp.us/w/images/8/8d/AX-Sailor-Multi-Front.gif",
+      "sha256": "ffadf1b86390f61443c9b65ec60b990c89124663f3b2b48297b2f071ab24a204",
+      "bytes": 1405,
+      "width": 70,
+      "height": 96
+    },
+    {
+      "name": "AX-Sailor-Multi-Side.gif",
+      "title": "File:AX-Sailor-Multi-Side.gif",
+      "url": "https://medarot.meowcorp.us/w/images/6/67/AX-Sailor-Multi-Side.gif",
+      "sha256": "eeb203813db309575b0dbada299c06ceedd07de61f5d834c8f7106e2437dee98",
+      "bytes": 1125,
+      "width": 58,
+      "height": 98
+    },
+    {
+      "name": "AX-Saintnurse-Front.gif",
+      "title": "File:AX-Saintnurse-Front.gif",
+      "url": "https://medarot.meowcorp.us/w/images/6/63/AX-Saintnurse-Front.gif",
+      "sha256": "976bd50f87de4e855b45f2f0b576096d6cc71602e2b34bdaca26ec605cfb52af",
+      "bytes": 1401,
+      "width": 90,
+      "height": 94
+    },
+    {
+      "name": "AX-Saintnurse-Side.gif",
+      "title": "File:AX-Saintnurse-Side.gif",
+      "url": "https://medarot.meowcorp.us/w/images/0/05/AX-Saintnurse-Side.gif",
+      "sha256": "4302d6730c4356ab32865fc77a700826573df2553dea099ee92a79fca9fb7cb2",
+      "bytes": 1002,
+      "width": 50,
+      "height": 94
+    },
+    {
+      "name": "AX-Shoot_Spider-Front.gif",
+      "title": "File:AX-Shoot Spider-Front.gif",
+      "url": "https://medarot.meowcorp.us/w/images/6/60/AX-Shoot_Spider-Front.gif",
+      "sha256": "3d2ed683cf075cd517f2f93ba2de2c5eda1f77e0ca553cca3928180817eeb9f9",
+      "bytes": 1636,
+      "width": 98,
+      "height": 82
+    },
+    {
+      "name": "AX-Shoot_Spider-Side.gif",
+      "title": "File:AX-Shoot Spider-Side.gif",
+      "url": "https://medarot.meowcorp.us/w/images/0/02/AX-Shoot_Spider-Side.gif",
+      "sha256": "e9a8755f48a484ee78bed09ec9468ea279627cbbc8ac09a4427083fdf6139249",
+      "bytes": 1377,
+      "width": 70,
+      "height": 86
+    },
+    {
+      "name": "AX-Smilodonad-Front.gif",
+      "title": "File:AX-Smilodonad-Front.gif",
+      "url": "https://medarot.meowcorp.us/w/images/3/36/AX-Smilodonad-Front.gif",
+      "sha256": "c8cecbe34775e77217bda8046998a80c035b7091615d3d1b43401d5d8e183fb0",
+      "bytes": 1596,
+      "width": 96,
+      "height": 102
+    },
+    {
+      "name": "AX-Smilodonad-Side.gif",
+      "title": "File:AX-Smilodonad-Side.gif",
+      "url": "https://medarot.meowcorp.us/w/images/f/f0/AX-Smilodonad-Side.gif",
+      "sha256": "3757f99dfb7bdf63c8c6876d25b64f215cd9f4a8ee5f2c54df654dd716037433",
+      "bytes": 1121,
+      "width": 52,
+      "height": 104
+    },
+    {
+      "name": "AX-Tinpet-F-Front.gif",
+      "title": "File:AX-Tinpet-F-Front.gif",
+      "url": "https://medarot.meowcorp.us/w/images/0/0f/AX-Tinpet-F-Front.gif",
+      "sha256": "ae54b05bd815e274a72b61a999cac16ec89e651a9978ff1540ae51c029feafbd",
+      "bytes": 1137,
+      "width": 74,
+      "height": 94
+    },
+    {
+      "name": "AX-Tinpet-F-Side.gif",
+      "title": "File:AX-Tinpet-F-Side.gif",
+      "url": "https://medarot.meowcorp.us/w/images/2/2d/AX-Tinpet-F-Side.gif",
+      "sha256": "209cad3e92367ccc813f9bb2756be524ae220453f33594e1fb91fa74c0afc232",
+      "bytes": 980,
+      "width": 48,
+      "height": 94
+    },
+    {
+      "name": "AX-Tinpet-M-Front.gif",
+      "title": "File:AX-Tinpet-M-Front.gif",
+      "url": "https://medarot.meowcorp.us/w/images/1/13/AX-Tinpet-M-Front.gif",
+      "sha256": "9f6caef2f8eb4357b4a031623a19b411d1448d124c85a95c76bdedf7189e7b4c",
+      "bytes": 1135,
+      "width": 58,
+      "height": 90
+    },
+    {
+      "name": "AX-Tinpet-M-Side.gif",
+      "title": "File:AX-Tinpet-M-Side.gif",
+      "url": "https://medarot.meowcorp.us/w/images/d/df/AX-Tinpet-M-Side.gif",
+      "sha256": "73154c0f1129b9fbcef18eb190b59f21b428719af7e29304efdd581b6015f6da",
+      "bytes": 901,
+      "width": 46,
+      "height": 92
+    },
+    {
+      "name": "AX-Warbonnet-Front.gif",
+      "title": "File:AX-Warbonnet-Front.gif",
+      "url": "https://medarot.meowcorp.us/w/images/1/18/AX-Warbonnet-Front.gif",
+      "sha256": "5acbfacb0d5ff6b1b582af63fc3a8f59c4ed83babf0fa4785c010f6062392253",
+      "bytes": 1708,
+      "width": 90,
+      "height": 100
+    },
+    {
+      "name": "AX-Warbonnet-Side.gif",
+      "title": "File:AX-Warbonnet-Side.gif",
+      "url": "https://medarot.meowcorp.us/w/images/5/5d/AX-Warbonnet-Side.gif",
+      "sha256": "64ac9a8a110acc934f3e2a41c6af9e0a272ea293362aa1099dda139a8e10a0da",
+      "bytes": 1337,
+      "width": 68,
+      "height": 104
+    },
+    {
+      "name": "AX-Yuchitang-Front.gif",
+      "title": "File:AX-Yuchitang-Front.gif",
+      "url": "https://medarot.meowcorp.us/w/images/d/da/AX-Yuchitang-Front.gif",
+      "sha256": "a06fd998518061e55544b5706d7326dc90c31fec069f5ed553ee20389e98e34a",
+      "bytes": 1324,
+      "width": 106,
+      "height": 88
+    },
+    {
+      "name": "AX-Yuchitang-Side.gif",
+      "title": "File:AX-Yuchitang-Side.gif",
+      "url": "https://medarot.meowcorp.us/w/images/e/e4/AX-Yuchitang-Side.gif",
+      "sha256": "f50b9e5762171cdb0a7f57e79283c0ab17eaab98f6f0f8d68078fc3c60c84e7b",
+      "bytes": 1074,
+      "width": 70,
+      "height": 88
+    }
+  ]
+}

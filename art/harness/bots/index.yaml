@@ -1,0 +1,8 @@
+# Bot render order for grid-v3. One YAML per callsign in this folder.
+order:
+  - fuso
+  - vigia
+  - grafos
+  - helm
+  - forasteiro
+  - jeronimo
