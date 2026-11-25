@@ -8,10 +8,12 @@ cluster_name = "sre-day-kagent"
 # kagent 1.0 needs Kubernetes 1.37+ (EKS 1.37 is on standard support).
 kubernetes_version = "1.37"
 
-# Public Route53 zone that you already own. Leave empty to skip DNS/TLS
-# and use the ALB hostname from `kubectl get ingress -A`.
+# Prefer a delegated public hosted zone so ExternalDNS only touches it,
+# not the apex gdantas.com.br. Intended name: sre-day.gdantas.com.br.
+# Leave empty to skip DNS/TLS and use the ALB hostname / port-forward
+# until that subzone exists (do not create the zone from this stack).
 domain_name     = ""
-route53_zone_id = ""
+route53_zone_id = ""  # zone ID of sre-day.gdantas.com.br, once delegated
 
 # SSM Parameter Store paths (raw key values, SecureString, default KMS).
 # Create them with ./scripts/put-secrets.sh — Terraform does not write the keys.

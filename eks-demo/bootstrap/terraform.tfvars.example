@@ -1,0 +1,7 @@
+# Copy to terraform.tfvars (gitignored) only if you need to override defaults.
+# terraform apply is NOT done until Gabs says so.
+# This stack's own state stays local (bootstrap/terraform.tfstate), also gitignored.
+
+region      = "us-east-1"
+# aws_profile = "gabsdevops"
+bucket_name = "sre-day-2026-tfstate-216287962757"

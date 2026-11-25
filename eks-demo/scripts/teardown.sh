@@ -7,6 +7,7 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 
 echo "This will terraform destroy the EKS demo and stop most hourly charges."
+echo "It does NOT destroy the bootstrap state bucket (prevent_destroy). Destroy eks-demo first."
 echo "Type 'destroy' to continue."
 read -r ans
 [ "$ans" = "destroy" ] || { echo "aborted"; exit 1; }
@@ -40,3 +41,4 @@ echo "  aws elbv2 describe-load-balancers --region us-east-1"
 echo "  aws ec2 describe-nat-gateways --filter Name=state,Values=available,pending,deleting --region us-east-1"
 echo "  aws s3 ls | grep sre-day-kagent-langfuse || true"
 echo "SSM parameters ${SSM_PREFIX:-/sre-day/kagent}/* are NOT deleted (you created them with put-secrets.sh)."
+echo "State bucket sre-day-2026-tfstate-216287962757 (bootstrap/) is NOT deleted. Keep it unless you explicitly remove prevent_destroy and destroy that stack last."

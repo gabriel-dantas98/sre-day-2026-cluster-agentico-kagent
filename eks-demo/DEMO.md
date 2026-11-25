@@ -3,7 +3,7 @@
 Talk: **2 de dezembro de 2026**. Manifests em `demo/`.  
 **Não aplicar na AWS sem o OK do Gabs.** CRDs conferidos na doc 1.0 (`api.kagent.dev/v1alpha3`) em 24/11/2026.
 
-Pré-requisito: plataforma do [README](README.md) no ar (EKS Auto Mode, ESO, ingress, kube-prometheus, OTel, Langfuse) e `./scripts/install-kagent.sh`. Pin do digest do Harness: `./scripts/pin-harness-image.sh`.
+Pré-requisito: plataforma do [README](README.md) no ar (primeiro o bucket de state em `bootstrap/`, depois o EKS Auto Mode, ESO, ingress, kube-prometheus, OTel, Langfuse) e `./scripts/install-kagent.sh`. Domínio pretendido: zona delegada `sre-day.gdantas.com.br`. Pin do digest do Harness: `./scripts/pin-harness-image.sh`.
 
 ## Topologia dos agentes
 

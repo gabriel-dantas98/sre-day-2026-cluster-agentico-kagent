@@ -29,7 +29,7 @@ variable "vpc_cidr" {
 }
 
 variable "domain_name" {
-  description = "Base DNS name in a Route53 public hosted zone (e.g. sreday.example.com). Leave empty to skip ACM, ExternalDNS and host-based Ingress."
+  description = "Base DNS name in a Route53 public hosted zone (intended: sre-day.gdantas.com.br, a delegated subzone). Leave empty to skip ACM, ExternalDNS and host-based Ingress."
   type        = string
   default     = ""
 }
