@@ -49,3 +49,9 @@ runbook-ui/
   public/           # index.html, app.js, style.css, sprites/, fonts/, vendor/ (tokens, components, pixel-icons)
   .runs/            # gerado, fora do git
 ```
+
+## Evidência e testes
+
+- `docs/`: screenshots da UI rodando contra o cluster de verdade (`live-results.json` tem o resultado de cada célula read-only).
+- `test/live_run.py`, `live_chat.py`, `live_runfrom.py`: scripts Playwright que clicam na UI (rodar células, conversar com um agente, "rodar daqui"). Rodam no Mac, contra `http://127.0.0.1:4747`.
+- `./start.sh --dry` + `python3 test/live_run.py` é o jeito de ensaiar sem cluster.

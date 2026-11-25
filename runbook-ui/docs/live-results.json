@@ -1,0 +1,122 @@
+{
+ "aws-sts": {
+  "status": "OK",
+  "meta": "exit 0 · 673ms · 25/11, 03:28:10",
+  "secs": 0.8
+ },
+ "tools": {
+  "status": "OK",
+  "meta": "exit 0 · 3.1s · 25/11, 03:28:11",
+  "secs": 3.4
+ },
+ "repo-state": {
+  "status": "OK",
+  "meta": "exit 0 · 8ms · 25/11, 03:28:14",
+  "secs": 0.1
+ },
+ "bootstrap-check": {
+  "status": "OK",
+  "meta": "exit 0 · 2.1s · 25/11, 03:28:15",
+  "secs": 2.4
+ },
+ "eks-outputs": {
+  "status": "OK",
+  "meta": "exit 0 · 2.7s · 25/11, 03:28:17",
+  "secs": 2.9
+ },
+ "kubeconfig": {
+  "status": "OK",
+  "meta": "exit 0 · 1.5s · 25/11, 03:28:20",
+  "secs": 1.8
+ },
+ "nodes": {
+  "status": "OK",
+  "meta": "exit 0 · 761ms · 25/11, 03:28:22",
+  "secs": 0.8
+ },
+ "pods-bad": {
+  "status": "OK",
+  "meta": "exit 0 · 2.4s · 25/11, 03:28:23",
+  "secs": 2.9
+ },
+ "validate": {
+  "status": "OK",
+  "meta": "exit 0 · 18.9s · 25/11, 03:28:26",
+  "secs": 19.0
+ },
+ "obs-pods": {
+  "status": "OK",
+  "meta": "exit 0 · 882ms · 25/11, 03:28:45",
+  "secs": 1.3
+ },
+ "prom-targets": {
+  "status": "OK",
+  "meta": "exit 0 · 6.4s · 25/11, 03:28:47",
+  "secs": 6.4
+ },
+ "promql": {
+  "status": "OK",
+  "meta": "exit 0 · 2.5s · 25/11, 03:28:53",
+  "secs": 2.9
+ },
+ "grafana-health": {
+  "status": "OK",
+  "meta": "exit 0 · 2.6s · 25/11, 03:28:56",
+  "secs": 2.9
+ },
+ "alert-fire": {
+  "status": "OK",
+  "meta": "exit 0 · 3.0s · 25/11, 03:28:59",
+  "secs": 3.4
+ },
+ "argo-pods": {
+  "status": "OK",
+  "meta": "exit 0 · 2.7s · 25/11, 03:29:03",
+  "secs": 2.9
+ },
+ "argo-apps": {
+  "status": "OK",
+  "meta": "exit 0 · 2.5s · 25/11, 03:29:05",
+  "secs": 2.8
+ },
+ "argo-nginx": {
+  "status": "OK",
+  "meta": "exit 0 · 4.6s · 25/11, 03:29:08",
+  "secs": 4.9
+ },
+ "secrets-check": {
+  "status": "OK",
+  "meta": "exit 0 · 2.0s · 25/11, 03:29:13",
+  "secs": 2.3
+ },
+ "kagent-status": {
+  "status": "OK",
+  "meta": "exit 0 · 3.5s · 25/11, 03:29:16",
+  "secs": 3.9
+ },
+ "agents-ready": {
+  "status": "OK",
+  "meta": "exit 0 · 2.1s · 25/11, 03:29:20",
+  "secs": 2.4
+ },
+ "kagent-api": {
+  "status": "OK",
+  "meta": "exit 0 · 2.9s · 25/11, 03:29:22",
+  "secs": 3.4
+ },
+ "a2a-card": {
+  "status": "OK",
+  "meta": "exit 0 · 464ms · 25/11, 03:29:26",
+  "secs": 0.8
+ },
+ "a2a-send": {
+  "status": "OK",
+  "meta": "exit 0 · 49.1s · 25/11, 03:29:27",
+  "secs": 49.5
+ },
+ "teardown-preview": {
+  "status": "OK",
+  "meta": "exit 0 · 2.2s · 25/11, 03:30:16",
+  "secs": 2.3
+ }
+}
