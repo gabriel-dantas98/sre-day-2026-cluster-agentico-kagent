@@ -19,10 +19,13 @@ controller:
 substrateWorkerPool:
   create: true
   workerImage: "ghcr.io/kagent-dev/substrate/ateworker-gvisor:v1.0.1"
-  # BestEffort packing onto the ClickHouse node left no memory for
-  # gVisor (runsc: "no space left on device" / exit 128). Requests
-  # force Auto Mode to place the worker on its own node.
+  # Requests keep the gVisor worker off packed BestEffort nodes.
+  # The runsc ENOSPC ("no space left on device") on golden builds is
+  # user.max_user_namespaces=0 on Auto Mode Bottlerocket, not a full
+  # disk — fix with scripts/enable-userns.sh (NodeClass sysctl).
   template:
+    nodeSelector:
+      sre-day.3dantas.dev/userns: "true"
     resources:
       requests:
         cpu: "1"

@@ -12,6 +12,12 @@ need() { command -v "$1" >/dev/null || { echo "missing dependency: $1" >&2; exit
 need kubectl
 need helm
 
+# gVisor workers need user namespaces (Auto Mode defaults to 0).
+if [ -x "$ROOT/scripts/enable-userns.sh" ]; then
+  echo "ensuring NodeClass user.max_user_namespaces is enabled for gVisor..."
+  "$ROOT/scripts/enable-userns.sh" || echo "warning: could not patch NodeClass (enable-userns.sh). gVisor workers may fail with ENOSPC." >&2
+fi
+
 echo "waiting for ExternalSecret to create ${NS}/kagent-openai (no values are printed)..."
 for i in $(seq 1 60); do
   if kubectl get secret kagent-openai -n "$NS" >/dev/null 2>&1; then

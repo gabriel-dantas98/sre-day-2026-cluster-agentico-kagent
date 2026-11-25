@@ -1,0 +1,23 @@
+# Applied by scripts/install-argocd.sh after the repo credential exists.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: demo-nginx
+  namespace: argocd
+  labels:
+    app.kubernetes.io/part-of: sre-day-2026
+spec:
+  project: default
+  source:
+    repoURL: nina.v@example.com:gabriel-dantas98/sre-day-2026-cluster-agentico-kagent.git
+    targetRevision: main
+    path: demo-apps/nginx
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: demo-nginx
+  syncPolicy:
+    automated:
+      prune: false
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true

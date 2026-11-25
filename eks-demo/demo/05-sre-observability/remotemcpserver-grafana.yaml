@@ -17,6 +17,8 @@
 # provider, after kube-prometheus-stack) cria um service account + token
 # mais estreito e entrega em GRAFANA_SERVICE_ACCOUNT_TOKEN.
 # Image tag pode ser pinada por digest no dia da talk.
+# GHCR (ghcr.io/grafana/mcp-grafana) returns 403 to anonymous pulls;
+# the published image is on Docker Hub as grafana/mcp-grafana.
 apiVersion: v1
 kind: ServiceAccount
 metadata:
@@ -44,7 +46,7 @@ spec:
       serviceAccountName: grafana-mcp
       containers:
         - name: mcp
-          image: ghcr.io/grafana/mcp-grafana:2.4.0
+          image: docker.io/grafana/mcp-grafana:2.4.0
           args:
             - --transport
             - streamable-http

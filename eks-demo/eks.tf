@@ -23,6 +23,11 @@ module "eks" {
     node_pools = ["system", "general-purpose"]
   }
 
+  # Auto Mode Bottlerocket sets user.max_user_namespaces=0. kagent gVisor
+  # needs it > 0 (otherwise runsc fails with ENOSPC). The module does not
+  # expose NodeClass advancedCompute; scripts/enable-userns.sh patches the
+  # default NodeClass after the cluster is up. See install-kagent.sh.
+
   # Auto Mode already ships the Pod Identity agent, networking, storage and
   # load balancing — do not install the eks-pod-identity-agent add-on.
   # https://docs.aws.amazon.com/eks/latest/userguide/pod-identities.html
