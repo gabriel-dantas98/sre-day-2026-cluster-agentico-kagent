@@ -29,15 +29,18 @@ done
 # Official Helm path is long (CA/JWT pools, kubectl-ate, shared Postgres).
 # For the talk, the evaluation installer is the supported short path:
 # https://kagent.dev/docs/kagent/latest/setup/installation/
+# kagent CLI 1.0.1 no longer takes --version/--values; pin charts in kagent-install-config.yaml
+# (Homebrew defaults substrate to "dev", which the installer rejects).
+CONFIG="${KAGENT_INSTALL_CONFIG:-$ROOT/kagent-install-config.yaml}"
 if command -v kagent >/dev/null; then
-  echo "using kagent CLI ${VERSION}"
-  echo "the CLI may try to create kagent-openai; it already exists from External Secrets — that is fine if it does not overwrite."
-  kagent install --version "v${VERSION#v}" --namespace "$NS" --values "$VALUES" || {
+  echo "using kagent CLI $(kagent version 2>/dev/null | tr '\n' ' ') config=$CONFIG"
+  echo "kagent-openai already exists from External Secrets; the CLI should not need to overwrite it."
+  kagent --config "$CONFIG" install --namespace "$NS" --profile minimal --provider OpenAI || {
     echo "kagent install failed; falling through to Helm CRD install + documented Helm steps." >&2
   }
 else
   echo "kagent CLI not found. Installing CRDs, then stopping before the identity pools."
-  echo "install the CLI from https://kagent.dev/docs/kagent/latest/setup/installation/ and re-run,"
+  echo "install the CLI from https://kagent.dev/docs/kagent/latest/setup/installation/ (1.0.1) and re-run,"
   echo "or follow the official 'Install with Helm' section (kubectl-ate CA/JWT pools + Postgres)."
   helm upgrade --install kagent-crds \
     oci://ghcr.io/kagent-dev/kagent/helm/kagent-crds \

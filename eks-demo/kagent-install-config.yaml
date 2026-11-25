@@ -1,0 +1,19 @@
+# CLI config for scripts/install-kagent.sh (kagent 1.0.1).
+# Homebrew's default pins substrate charts to "dev", which kagent install rejects.
+# valuesFiles paths are relative to this file. No secrets.
+install:
+  defaultModelProvider: OpenAI
+  kagent:
+    repository: oci://ghcr.io/kagent-dev/kagent/helm/
+    version: "1.0.1"
+    valuesFiles:
+      - values/kagent.yaml
+  substrate:
+    repository: oci://ghcr.io/kagent-dev/substrate/helm/
+    version: "1.0.1"
+  podCertificate:
+    repository: oci://ghcr.io/kagent-dev/substrate/helm/
+    version: "1.0.1"
+  atelet:
+    repository: oci://ghcr.io/kagent-dev/substrate/helm/
+    version: "1.0.1"
