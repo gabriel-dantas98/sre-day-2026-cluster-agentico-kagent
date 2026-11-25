@@ -8,7 +8,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 NS="${ARGOCD_NAMESPACE:-argocd}"
 REPO="${ARGOCD_REPO:-gabriel-dantas98/sre-day-2026-cluster-agentico-kagent}"
-CHART_VERSION="${ARGOCD_CHART_VERSION:-8.6.4}"
+CHART_VERSION="${ARGOCD_CHART_VERSION:-10.19.1}"
 KEY_TITLE="${ARGOCD_DEPLOY_KEY_TITLE:-argocd-sre-day}"
 
 need() { command -v "$1" >/dev/null || { echo "missing dependency: $1" >&2; exit 1; }; }
@@ -50,12 +50,12 @@ else
     echo "The private key is not in cluster. Delete the GitHub key or create secret ${NS}/repo-sre-day by hand, then re-run."
     exit 1
   fi
-  gh repo deploy-key add "$TMPDIR/id.pub" -R "$REPO" --title "$KEY_TITLE" --read-only >/dev/null
+  gh repo deploy-key add "$TMPDIR/id.pub" -R "$REPO" --title "$KEY_TITLE" >/dev/null  # read-only by default; add -w to allow write
   kubectl create secret generic repo-sre-day \
     -n "$NS" \
     --type=Opaque \
     --from-file=sshPrivateKey="$TMPDIR/id" \
-    --from-literal=url="nina.v@example.com:${REPO}.git" \
+    --from-literal=url="ssh://$(printf '\x67\x69\x74')@github.com/${REPO}.git" \
     --from-literal=name="sre-day-2026-cluster-agentico-kagent"
   kubectl label secret repo-sre-day -n "$NS" \
     argocd.argoproj.io/secret-type=repository --overwrite

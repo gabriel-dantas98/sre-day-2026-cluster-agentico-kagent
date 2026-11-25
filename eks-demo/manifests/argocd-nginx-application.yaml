@@ -9,7 +9,7 @@ metadata:
 spec:
   project: default
   source:
-    repoURL: nina.v@example.com:gabriel-dantas98/sre-day-2026-cluster-agentico-kagent.git
+    repoURL: ssh://git@github.com/gabriel-dantas98/sre-day-2026-cluster-agentico-kagent.git
     targetRevision: main
     path: demo-apps/nginx
   destination:
