@@ -164,3 +164,4 @@ select:focus, input:focus, textarea:focus { outline: 2px solid var(--amber); out
 .agent-chip img.crop { width: 56px; height: 56px; object-fit: none; object-position: 50% 0; }
 .cell-tools select { max-width: 170px; height: 28px; padding: 0 6px; font-size: 11px; }
 .legend .pod.running { animation: none; }
+.tools-used { display: flex; gap: 6px; flex-wrap: wrap; margin: 2px 0 8px; }

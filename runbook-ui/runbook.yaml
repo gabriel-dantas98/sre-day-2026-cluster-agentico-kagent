@@ -527,10 +527,27 @@ sections:
           echo "POST /agents/$NS_KAGENT/$AGENT"
           echo "$BODY"
           echo
-          curl -sS --max-time 200 -H "Content-Type: application/json" -H "A2A-Version: 1.0" -X POST "http://127.0.0.1:18083/agents/$NS_KAGENT/$AGENT" -d "$BODY" | python3 -c '
+          curl -sS --max-time 200 -H "Content-Type: application/json" -H "A2A-Version: 1.0" -X POST "http://127.0.0.1:18083/agents/$NS_KAGENT/$AGENT" -d "$BODY" > /tmp/a2a.$$.json
+          python3 - /tmp/a2a.$$.json <<'PY'
           import json,sys
-          d=json.load(sys.stdin); print(json.dumps(d,indent=2,ensure_ascii=False)[:3000])
-          sys.exit(1 if "error" in d else 0)'
+          d=json.load(open(sys.argv[1]))
+          if "error" in d:
+              print("erro JSON-RPC:",d["error"].get("code"),d["error"].get("message")); sys.exit(1)
+          t=d["result"].get("task",d["result"])
+          print("estado:",t.get("status",{}).get("state"))
+          for a in t.get("artifacts",[]):
+              for p in a.get("parts",[]):
+                  ty=p.get("metadata",{}).get("kagent.dev/a2a/part-type")
+                  if ty=="function_call": print("tool:",p["data"]["name"],json.dumps(p["data"].get("args",{}),ensure_ascii=False))
+          print("resposta:")
+          seen=set()
+          for a in t.get("artifacts",[])+[{"parts":t.get("status",{}).get("message",{}).get("parts",[])}]:
+              for p in a.get("parts",[]):
+                  x=p.get("text")
+                  if x and x not in seen and not p.get("metadata",{}).get("kagent.dev/a2a/part-type"): seen.add(x); print(" ",x)
+          print("(JSON completo: %d bytes)" % len(open(sys.argv[1]).read()))
+          PY
+          rc=$?; rm -f /tmp/a2a.$$.json; exit $rc
       - id: chat
         type: chat
         title: conversar com um agente (A2A)

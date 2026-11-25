@@ -229,13 +229,24 @@ export function a2aBody(doc, text, contextId, method) {
   if (contextId) msg.contextId = contextId;
   return { jsonrpc: '2.0', id: crypto.randomUUID(), method, params: { message: msg } };
 }
-function collectTexts(node, out = []) {
-  if (!node) return out;
-  if (Array.isArray(node)) { node.forEach((n) => collectTexts(n, out)); return out; }
-  if (typeof node === 'object') {
-    if (typeof node.text === 'string' && (node.kind === 'text' || node.kind === undefined)) out.push(node.text);
-    for (const k of ['parts', 'artifacts', 'message', 'status', 'result']) if (node[k]) collectTexts(node[k], out);
-  }
+// A2A 1.0 devolve result.task.{status.message, artifacts[].parts[], history[]}; 0.3 devolve result.{status,artifacts}.
+// Parts: {text} (1.0) ou {kind:'text',text} (0.3); chamadas de tool vêm como {data:{name,args}} com metadata part-type.
+function collectParts(json) {
+  const r = json?.result || {};
+  const task = r.task || r;
+  const out = { texts: [], tools: [] };
+  const seen = new Set();
+  const addText = (t) => { const k = t.trim(); if (k && !seen.has(k)) { seen.add(k); out.texts.push(t); } };
+  const walkParts = (parts = []) => {
+    for (const p of parts) {
+      const type = p?.metadata?.['kagent.dev/a2a/part-type'];
+      if (typeof p?.text === 'string' && !type) addText(p.text);
+      else if (type === 'function_call' && p.data?.name) out.tools.push({ name: p.data.name, args: p.data.args || {} });
+    }
+  };
+  for (const art of task.artifacts || []) walkParts(art.parts);
+  walkParts(task.status?.message?.parts);
+  walkParts((r.message || {}).parts);
   return out;
 }
 async function chat(doc, { agent, text, contextId }) {
@@ -259,12 +270,12 @@ async function chat(doc, { agent, text, contextId }) {
       break;
     }
     const { res, raw, json, body, err, method } = last;
-    const texts = json ? collectTexts(json.result ?? json) : [];
+    const { texts, tools } = json ? collectParts(json) : { texts: [], tools: [] };
     const state = json?.result?.status?.state || json?.result?.task?.status?.state || null;
     const ctxId = json?.result?.contextId || json?.result?.task?.contextId || contextId || null;
     const hint = res.status === 409 ? 'o agente existe mas ainda não está Ready (kubectl -n kagent get agents)' : res.status === 404 ? 'agente não encontrado' : '';
     return {
-      ok: res.ok && !err, httpStatus: res.status, method, state, contextId: ctxId, durationMs: Date.now() - t0,
+      ok: res.ok && !err, httpStatus: res.status, method, state, tools, contextId: ctxId, durationMs: Date.now() - t0,
       text: mask(texts.join('\n\n') || err || hint || (json ? '(resposta sem texto, veja o JSON bruto)' : raw.slice(0, 600))),
       request: { url: base.replace(/^http:\/\/127\.0\.0\.1:\d+/, 'http://127.0.0.1:<pf>') + urlPath, headers, body },
       raw: mask(json ? JSON.stringify(json, null, 2) : raw.slice(0, 4000)),
