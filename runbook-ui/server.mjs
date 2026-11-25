@@ -9,6 +9,8 @@ import net from 'node:net';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import YAML from 'yaml';
+import { mask, stripAnsi } from './lib/mask.mjs';
+import { a2aBody } from './lib/a2a.mjs';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const HOST = '127.0.0.1';
@@ -20,32 +22,6 @@ const RUNS_DIR = process.env.RUNS_DIR || path.join(ROOT, '.runs');
 const PUBLIC = path.join(ROOT, 'public');
 const MAX_EVENTS_BYTES = 2 * 1024 * 1024;
 fs.mkdirSync(RUNS_DIR, { recursive: true });
-
-// ---------- máscara de segredos ----------
-const SECRET_KEY_RE = /(KEY|TOKEN|PASSWORD|PASSWD|SECRET|CREDENTIAL)/i;
-function secretValues() {
-  const out = new Set();
-  for (const [k, v] of Object.entries(process.env)) {
-    if (SECRET_KEY_RE.test(k) && v && v.length >= 6) out.add(v);
-  }
-  return [...out].sort((a, b) => b.length - a.length);
-}
-const PATTERNS = [
-  [/sk-ant-[A-Za-z0-9_-]{16,}/g, 'sk-ant-***'],
-  [/sk-(?:proj-)?[A-Za-z0-9_-]{20,}/g, 'sk-***'],
-  [/\b(AKIA|ASIA)[0-9A-Z]{16}\b/g, '$1****************'],
-  [/\bgh[pousr]_[A-Za-z0-9]{30,}\b/g, 'gh*_***'],
-  [/\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b/g, 'jwt.***'],
-  [/(aws_secret_access_key|aws_session_token|secretaccesskey|sessiontoken)(["'\s:=]+)([A-Za-z0-9/+=_-]{12,})/gi, '$1$2***'],
-  [/^([A-Za-z0-9_.-]*(?:KEY|TOKEN|PASSWORD|PASSWD|SECRET)[A-Za-z0-9_.-]*)=(.+)$/gim, '$1=***'],
-];
-export function mask(text) {
-  let t = text;
-  for (const v of secretValues()) if (t.includes(v)) t = t.split(v).join('***');
-  for (const [re, rep] of PATTERNS) t = t.replace(re, rep);
-  return t;
-}
-const stripAnsi = (s) => s.replace(/\x1b\[[0-9;?]*[ -/]*[@-~]/g, '').replace(/\x1b\][^\x07]*\x07/g, '');
 
 // ---------- runbook ----------
 function expandVars(vars) {
@@ -219,14 +195,6 @@ async function a2aBase(doc) {
     if (!(await portOpen(port))) throw new Error('port-forward do kagent-controller não abriu (cluster no ar? contexto sre-day?)');
   }
   return `http://127.0.0.1:${port}`;
-}
-export function a2aBody(doc, text, contextId) {
-  const c = doc.chat || {};
-  const msg = c.protocol === 'v0.3'
-    ? { kind: 'message', messageId: crypto.randomUUID(), role: 'user', parts: [{ kind: 'text', text }] }
-    : { messageId: crypto.randomUUID(), role: 'ROLE_USER', parts: [{ text }] };
-  if (contextId) msg.contextId = contextId;
-  return { jsonrpc: '2.0', id: crypto.randomUUID(), method: 'message/send', params: { message: msg } };
 }
 function collectTexts(node, out = []) {
   if (!node) return out;

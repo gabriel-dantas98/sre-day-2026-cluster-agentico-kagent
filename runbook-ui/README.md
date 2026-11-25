@@ -13,6 +13,10 @@ cd runbook-ui
 
 Precisa de Node 20+ (uma dependência: `yaml`; o `start.sh` roda `npm install` na primeira vez). O servidor escuta só em `127.0.0.1`, recusa `Host`/`Origin` de fora e exige o header `X-Runbook` nos POSTs.
 
+```bash
+npm test   # máscara de segredos + payload A2A (node --test)
+```
+
 Para que o `put-secrets.sh` rode de dentro da UI, exporte `OPENAI_API_KEY` (e `ANTHROPIC_API_KEY`) **antes** de subir o servidor. Os valores nunca aparecem na saída: tudo que casa com `KEY|TOKEN|PASSWORD|SECRET` no ambiente, mais padrões `sk-…`, `AKIA…`, JWT e `NOME_SECRETO=valor`, vira `***`.
 
 | var | padrão | para quê |
