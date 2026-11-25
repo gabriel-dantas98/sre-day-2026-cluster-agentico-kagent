@@ -316,6 +316,7 @@ sections:
         run: |
           k get crd applications.argoproj.io >/dev/null 2>&1 || { echo "CRD applications.argoproj.io ausente: Argo CD ainda não instalado" >&2; exit 1; }
           k -n "$ARGO_NS" get applications.argoproj.io -o wide
+          [ "$(k -n "$ARGO_NS" get applications.argoproj.io --no-headers 2>/dev/null | wc -l | tr -d ' ')" -gt 0 ] || { echo "nenhuma Application ainda (install-argocd.sh cria a demo-nginx)" >&2; exit 1; }
       - id: argo-nginx
         title: app demo-nginx (sync + health + pods)
         live: true
@@ -516,6 +517,7 @@ sections:
           [ "$code" = 200 ]
       - id: a2a-send
         title: A2A - JSON-RPC SendMessage (curl)
+        live: true
         timeout: 240
         run: |
           pf "$NS_KAGENT" kagent-controller 18083 8083 || exit 1
