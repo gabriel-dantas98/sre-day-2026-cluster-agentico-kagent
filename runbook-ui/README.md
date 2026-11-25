@@ -23,6 +23,8 @@ Para que o `put-secrets.sh` rode de dentro da UI, exporte `OPENAI_API_KEY` (e `A
 | `A2A_URL` | port-forward gerenciado em `:18083` | base do controller kagent para o painel de chat |
 | `RUNS_DIR` | `runbook-ui/.runs` | onde ficam as execuções gravadas |
 
+O `EKS_DIR` precisa ter os scripts e manifests da versão atual do repo (`install-argocd.sh`, `enable-userns.sh`, `demo/`, ...). Se a cópia local estiver velha, clone o repo e aponte `REPO_DIR` para ele, ou copie `eks-demo/` por cima (sem apagar `.terraform/` e `terraform.tfvars`).
+
 ## O que tem na tela
 
 - **células** em ordem, vindas de `runbook.yaml`: markdown, shell e o painel de chat A2A.

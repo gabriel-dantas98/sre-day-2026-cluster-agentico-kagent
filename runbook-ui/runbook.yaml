@@ -21,7 +21,7 @@ vars:
   NS_KAGENT: kagent
   NS_OBS: observability
   ARGO_NS: argocd
-  ARGO_APP: nginx-demo
+  ARGO_APP: demo-nginx
 
 chat:
   # A2A pelo gateway do controller (kagent 1.0): POST /agents/{ns}/{agent}, A2A-Version 1.0
@@ -292,16 +292,15 @@ sections:
     eyebrow: "// GITOPS"
     title: O entregador que confere o pedido
     icon: gitops
-    lede: "é como o entregador que só larga a caixa se bater com o pedido: o Argo CD compara o Git com o cluster e corrige a diferença. uma app nginx pequena prova o ciclo. onde quebra: sync automático também aplica seu erro, rápido."
+    lede: "é como o entregador que só larga a caixa se bater com o pedido: o Argo CD compara o Git com o cluster e corrige a diferença. uma app nginx pequena (demo-apps/nginx) prova o ciclo. onde quebra: sync automático também aplica seu erro, rápido."
     cells:
       - id: argo-install
-        title: instalar o Argo CD (Helm, chart oficial argo-helm)
+        title: instalar o Argo CD + Application demo-nginx (install-argocd.sh)
         danger: apply
         timeout: 900
         run: |
-          helm --kube-context "$CTX" upgrade --install argocd argo-cd \
-            --repo https://argoproj.github.io/argo-helm \
-            --namespace "$ARGO_NS" --create-namespace --wait --timeout 10m
+          cd "$EKS_DIR"
+          ./scripts/install-argocd.sh
       - id: argo-pods
         title: pods do Argo CD
         live: true
@@ -311,12 +310,6 @@ sections:
           n=$(k -n "$ARGO_NS" get pods --no-headers 2>/dev/null | wc -l | tr -d ' ')
           echo "pods no namespace $ARGO_NS: $n"
           [ "$n" -gt 0 ]
-      - id: argo-app-apply
-        title: criar a Application nginx-demo (Git -> cluster)
-        danger: apply
-        run: |
-          cd "$EKS_DIR"
-          k apply -f argocd/nginx-demo-application.yaml
       - id: argo-apps
         title: Applications
         live: true
@@ -324,7 +317,7 @@ sections:
           k get crd applications.argoproj.io >/dev/null 2>&1 || { echo "CRD applications.argoproj.io ausente: Argo CD ainda não instalado" >&2; exit 1; }
           k -n "$ARGO_NS" get applications.argoproj.io -o wide
       - id: argo-nginx
-        title: app nginx-demo (sync + health + pods)
+        title: app demo-nginx (sync + health + pods)
         live: true
         run: |
           k get crd applications.argoproj.io >/dev/null 2>&1 || { echo "Argo CD ainda não instalado" >&2; exit 1; }
@@ -367,6 +360,12 @@ sections:
           helm --kube-context "$CTX" list -A 2>&1 | head
           echo
           k get crd 2>/dev/null | grep -i kagent | head -20
+      - id: userns
+        title: gVisor no Auto Mode (enable-userns.sh) - sem isso o golden build falha
+        danger: apply
+        run: |
+          cd "$EKS_DIR"
+          ./scripts/enable-userns.sh
       - id: apply-harness
         title: 00 · harness
         danger: apply

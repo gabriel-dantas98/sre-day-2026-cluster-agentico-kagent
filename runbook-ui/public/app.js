@@ -318,7 +318,7 @@ function buildChat(card, def) {
       wait.remove();
       const raw = el('details', {}, el('summary', {}, `${r.method || 'JSON-RPC'} · HTTP ${r.httpStatus} · ${fmtDur(r.durationMs)}${r.state ? ' · ' + r.state : ''}`), el('pre', {}, `→ POST ${r.request.url}\n${JSON.stringify(r.request.body, null, 2)}\n\n← ${r.raw}`));
       const b = add(r.ok ? '' : 'err', `${a.name} · ${a.id}`, r.text, raw);
-      if (r.tools?.length) b.insertBefore(el('div', { class: 'tools-used' }, r.tools.map((t) => el('span', { class: 'chip live', title: JSON.stringify(t.args) }, t.name))), b.firstChild.nextSibling);
+      if (r.tools?.length) b.insertBefore(el('div', { class: 'tools-used' }, [...r.tools.reduce((m, t) => m.set(t.name, (m.get(t.name) || 0) + 1), new Map())].map(([n, c]) => el('span', { class: 'chip live' }, c > 1 ? `${n} ×${c}` : n))), b.firstChild.nextSibling);
     } catch (e) {
       wait.remove(); add('err', a.name, e.body?.text || e.message);
     }
