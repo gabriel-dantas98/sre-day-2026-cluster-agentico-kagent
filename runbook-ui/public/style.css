@@ -109,7 +109,7 @@ select:focus, input:focus, textarea:focus { outline: 2px solid var(--amber); out
 .out-prompt { color: var(--dim); padding: 6px 0 4px; white-space: pre-wrap; }
 .out-prompt .u { color: var(--ok); } .out-prompt .p { color: var(--amber); }
 .ln { white-space: pre-wrap; overflow-wrap: anywhere; min-height: 1.6em; }
-.ln.out { color: var(--fg); } .ln.err { color: var(--pager-text); } .ln.sys { color: var(--dim-2); }
+.ln.l-out { color: var(--fg); } .ln.l-err { color: var(--pager-text); } .ln.l-sys { color: var(--dim-2); }
 .ln.t-pass { color: var(--ok); } .ln.t-fail { color: var(--pager-text); } .ln.t-warn { color: var(--amber); }
 .ln.t-dim { color: var(--dim); }
 .out-foot { padding: 6px 0 0; font-size: 11px; color: var(--dim-2); }
@@ -162,3 +162,5 @@ select:focus, input:focus, textarea:focus { outline: 2px solid var(--amber); out
 }
 /* thumb do agente: recorte 1x (escala inteira) da cabeça, sem reamostrar */
 .agent-chip img.crop { width: 56px; height: 56px; object-fit: none; object-position: 50% 0; }
+.cell-tools select { max-width: 170px; height: 28px; padding: 0 6px; font-size: 11px; }
+.legend .pod.running { animation: none; }

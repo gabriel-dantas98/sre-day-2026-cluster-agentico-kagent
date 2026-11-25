@@ -127,7 +127,7 @@ function startRun(cell, doc, { batch, typed }) {
   const cwd = path.resolve(REPO, cell.cwd || doc.cwd || '.');
   const child = spawn('/bin/bash', ['-c', script], { cwd: fs.existsSync(cwd) ? cwd : REPO, env: runEnv(doc), detached: true, stdio: ['pipe', 'pipe', 'pipe'] });
   run.child = child;
-  emit('sys', `$ ${(cell.title || cell.id)} · cwd ${path.relative(REPO, cwd) || '.'} · modo ${MODE}`);
+  emit('sys', `cwd ${path.relative(REPO, cwd) || '.'} · modo ${MODE}`);
 
   const buffers = { out: '', err: '' };
   const timers = {};
@@ -143,7 +143,7 @@ function startRun(cell, doc, { batch, typed }) {
       buffers[key] += chunk.toString('utf8');
       flush(key, false);
       clearTimeout(timers[key]);
-      if (buffers[key]) timers[key] = setTimeout(() => flush(key, true), 400);
+      if (buffers[key]) timers[key] = setTimeout(() => flush(key, true), 5000);
     });
   }
   const stdin = cell.stdin ? String(cell.stdin).replaceAll('{{typed}}', typed || '') : null;

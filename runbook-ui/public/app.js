@@ -58,11 +58,11 @@ function cellState(id) {
 const statusLabel = { idle: 'idle', running: 'rodando', ok: 'ok', fail: 'falhou', cancelled: 'cancelado' };
 
 function lineClass(s, d) {
-  if (s === 'sys') return 'sys';
-  if (/^(PASS|OK)\b/.test(d) || /\bPASS\b/.test(d.slice(0, 8))) return 'out t-pass';
-  if (/^FAIL\b/.test(d)) return 'out t-fail';
-  if (/^(WARN|SKIP)\b/.test(d)) return 'out t-warn';
-  return s;
+  if (s === 'sys') return 'l-sys';
+  if (/^(PASS|OK)\b/.test(d)) return 'l-out t-pass';
+  if (/^FAIL\b/.test(d)) return 'l-out t-fail';
+  if (/^(WARN|SKIP)\b/.test(d)) return 'l-out t-warn';
+  return 'l-' + s;
 }
 
 // ---------- render do output ----------
@@ -95,7 +95,7 @@ function appendLines(id, evs) {
   const stick = wrap.scrollTop + wrap.clientHeight >= wrap.scrollHeight - 24;
   const frag = document.createDocumentFragment();
   for (const ev of evs) {
-    if (st.lines.length >= 6000) { if (st.lines.length === 6000) frag.append(el('div', { class: 'ln sys' }, '… exibição truncada em 6000 linhas (o arquivo em .runs/ tem tudo)')); st.lines.push(null); continue; }
+    if (st.lines.length >= 6000) { if (st.lines.length === 6000) frag.append(el('div', { class: 'ln l-sys' }, '… exibição truncada em 6000 linhas (o arquivo em .runs/ tem tudo)')); st.lines.push(null); continue; }
     st.lines.push(ev);
     frag.append(el('div', { class: `ln ${lineClass(ev.s, ev.d)}` }, ev.d || ' '));
   }
