@@ -83,3 +83,7 @@ python3 slides/deck/build.py && python3 slides/deck/tools/render.py   # playwrig
 ```
 
 Gera `png/NN-*.png` (último passo de cada slide, sem animação) e `png/contact-sheet.png`, e lista slides com conteúdo saindo do quadro.
+
+## Site
+
+https://sre-day-2026-deck.vercel.app — Vercel, pasta `slides/deck`, branch `deck-v1`. Sem domínio próprio.
