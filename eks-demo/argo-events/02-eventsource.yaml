@@ -1,0 +1,19 @@
+# Evento: um ConfigMap com o label alerta=sre-day é criado/alterado em demo-events.
+apiVersion: argoproj.io/v1alpha1
+kind: EventSource
+metadata:
+  name: configmap-alerta
+  namespace: argo-events
+spec:
+  template:
+    serviceAccountName: eventsource-sa
+  resource:
+    alerta:
+      namespace: demo-events
+      group: ""
+      version: v1
+      resource: configmaps
+      eventTypes: [ADD, UPDATE]
+      filter:
+        labels:
+          - { key: alerta, operation: "==", value: sre-day }

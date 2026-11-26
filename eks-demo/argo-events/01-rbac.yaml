@@ -1,0 +1,23 @@
+# O EventSource "resource" observa ConfigMaps do namespace demo-events.
+apiVersion: v1
+kind: Namespace
+metadata: { name: demo-events }
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata: { name: eventsource-sa, namespace: argo-events }
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata: { name: watch-configmaps, namespace: demo-events }
+rules:
+  - apiGroups: [""]
+    resources: [configmaps]
+    verbs: [get, list, watch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: { name: watch-configmaps, namespace: demo-events }
+roleRef: { apiGroup: rbac.authorization.k8s.io, kind: Role, name: watch-configmaps }
+subjects:
+  - { kind: ServiceAccount, name: eventsource-sa, namespace: argo-events }
