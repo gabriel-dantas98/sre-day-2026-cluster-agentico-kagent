@@ -2,6 +2,8 @@
 # Do NOT patch the EKS-managed NodeClass `default` — the EKS Auto Mode
 # controller reverts it (hash goes back, new nodes look Drifted).
 # Subnets / SG / role must match the cluster's default NodeClass.
+# The __PLACEHOLDERS__ are filled by scripts/enable-userns.sh from the live
+# `default` NodeClass (IDs change on every cluster re-creation).
 # https://docs.aws.amazon.com/eks/latest/userguide/create-node-class.html
 apiVersion: eks.amazonaws.com/v1
 kind: NodeClass
@@ -11,13 +13,11 @@ metadata:
     app.kubernetes.io/part-of: sre-day-2026
     app.kubernetes.io/name: sre-day-nodeclass
 spec:
-  role: sre-day-kagent-eks-auto-b3b496c16ce2f477e8f19469c6
+  role: __NODE_ROLE__
   subnetSelectorTerms:
-    - id: subnet-059412cb0493ec27c
-    - id: subnet-057ddd4807678df7b
-    - id: subnet-008f72a0b9276afcd
+__SUBNETS__
   securityGroupSelectorTerms:
-    - id: sg-0efae7905b6367c56
+__SGS__
   ephemeralStorage:
     iops: 3000
     size: 80Gi

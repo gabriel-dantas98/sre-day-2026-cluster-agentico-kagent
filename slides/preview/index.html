@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Preview · Cluster Agêntico com kagent · SRE Day Campinas 2026</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="tokens.css">
+<style>
+@font-face{font-family:"Martian Mono";src:url(fonts/MartianMono-100-800.woff2) format("woff2");font-weight:100 800;font-stretch:75% 112.5%}
+@font-face{font-family:"IBM Plex Sans";src:url(fonts/IBMPlexSans-400.woff2) format("woff2");font-weight:400}
+@font-face{font-family:"IBM Plex Sans";src:url(fonts/IBMPlexSans-500.woff2) format("woff2");font-weight:500}
+html,body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--font-sans);font-style:normal}
+*{font-style:normal}
+section{background:var(--bg);overflow:hidden;
+  background-image:radial-gradient(var(--dot-grid) 1px,transparent 1px);background-size:32px 32px;background-position:16px 16px}
+.frame{position:absolute;inset:0;padding:110px 144px 140px;display:flex;flex-direction:column}
+.eyebrow{font-family:var(--font-mono);font-size:22px;letter-spacing:.08em;color:var(--dim-2);text-transform:uppercase;margin:0 0 28px}
+.title{font-family:var(--font-mono);font-weight:500;font-stretch:112.5%;letter-spacing:-.045em;font-size:84px;line-height:1.06;margin:0}
+.lede{font-family:var(--font-sans);font-size:34px;line-height:1.5;color:var(--dim);margin:36px 0 0;max-width:1180px}
+.amber{color:var(--amber)}
+.foot{position:absolute;left:144px;right:144px;bottom:56px;display:flex;justify-content:space-between;
+  font-family:var(--font-mono);font-size:18px;color:var(--dim-2);letter-spacing:.06em;border-top:1px solid var(--rule);padding-top:20px}
+.foot b{color:var(--amber);font-weight:500}
+.preview-tag{position:absolute;top:48px;right:144px;font-family:var(--font-mono);font-size:16px;letter-spacing:.12em;color:var(--dim-2);border:1px solid var(--rule-2);padding:8px 14px;border-radius:var(--radius-pod)}
+/* passos */
+[data-step]{transition:opacity .35s ease, color .35s ease, border-color .35s ease}
+.reveal[data-step]:not(.on){opacity:0}
+.dimmable.on:not(.cur){opacity:.42}
+/* 01 quem fala */
+.who{display:grid;grid-template-columns:420px 1fr;gap:120px;align-items:center;margin-top:84px}
+.who img{width:420px;height:420px;border-radius:var(--radius-md);border:1px solid var(--rule-2);object-fit:cover;filter:grayscale(.15)}
+.who ul{list-style:none;margin:0;padding:0}
+.who li{font-family:var(--font-mono);font-size:34px;line-height:1.4;padding:22px 0;border-bottom:1px solid var(--rule);display:flex;gap:28px}
+.who li span.k{color:var(--dim-2);font-size:22px;letter-spacing:.08em;min-width:150px;padding-top:9px}
+.who li.name{font-size:64px;font-weight:500;font-stretch:112.5%;letter-spacing:-.04em;border-bottom-color:var(--rule-2)}
+/* 02 tabela */
+table.vt{border-collapse:collapse;margin-top:56px;width:100%;font-family:var(--font-sans);font-size:25px}
+.vt th{font-family:var(--font-mono);font-weight:400;font-size:18px;letter-spacing:.08em;color:var(--dim-2);text-align:left;padding:0 20px 18px 0;border-bottom:1px solid var(--rule-2);text-transform:uppercase}
+.vt td{padding:20px 20px 20px 0;border-bottom:1px solid var(--rule);color:var(--dim);vertical-align:top}
+.vt td:first-child{font-family:var(--font-mono);font-weight:500;color:var(--fg);font-size:24px;white-space:nowrap}
+.vt tr.kagent.on td{color:var(--fg)}
+.vt tr.kagent.on td:first-child{color:var(--amber)}
+.vt tr.kagent.on{box-shadow:inset 3px 0 0 var(--amber)}
+.vt tr.kagent td:first-child{padding-left:18px}
+.src{font-family:var(--font-mono);font-size:16px;color:var(--dim-2);margin-top:28px}
+/* 03 conceitos */
+.split{display:grid;grid-template-columns:600px 1fr;gap:64px;align-items:center;flex:1}
+.legend{list-style:none;margin:0;padding:0}
+.legend li{display:grid;grid-template-columns:270px 1fr;gap:20px;padding:15px 0;border-bottom:1px solid var(--rule);align-items:baseline}
+.legend .n{font-family:var(--font-mono);font-weight:500;font-size:25px;color:var(--fg)}
+.legend .d{font-size:21px;color:var(--dim);line-height:1.4}
+.legend li.cur .n{color:var(--amber)}
+.legend li:not(.on){opacity:.5}
+svg.iso{width:100%;height:auto}
+.iso .slab{fill:none;stroke:var(--rule-2);stroke-width:1.2}
+.iso .grid{stroke:var(--rule);stroke-width:.8}
+.iso .part polygon{stroke:var(--dim-2);stroke-width:1.3;stroke-linejoin:round}
+.iso .f-t{fill:var(--bg-3)} .iso .f-l{fill:#0d0c12} .iso .f-r{fill:var(--bg-2)}
+.iso .link{stroke:var(--dim-2);stroke-width:1.1;stroke-dasharray:3 5;opacity:.6}
+.iso .part.cur polygon{stroke:var(--amber);stroke-width:2}
+.iso .part.cur .f-t{fill:rgba(222,166,39,.14)}
+.iso .link.cur{stroke:var(--amber);opacity:1;stroke-dasharray:none}
+/* 04 código */
+.codewrap{display:grid;grid-template-columns:1.2fr .8fr;gap:56px;margin-top:40px;align-items:start}
+pre.code{margin:0;background:#07060a;border:1px solid var(--rule-2);border-radius:var(--radius-sm);padding:24px 0;font-family:var(--font-mono);font-size:18.5px;line-height:1.5;overflow:hidden;color:var(--dim)}
+pre.code .ln{display:block;padding:0 32px;border-left:3px solid transparent}
+pre.code .ln i{display:inline-block;width:44px;color:var(--recede);font-style:normal;user-select:none}
+pre.code .k{color:var(--fg)} pre.code .c{color:var(--dim-2)} pre.code .v{color:var(--dim)}
+pre.code .ln.hl{background:var(--amber-soft);border-left-color:var(--amber)}
+pre.code .ln.hl .v{color:var(--amber)}
+.side{display:flex;flex-direction:column;gap:14px}
+.chip{font-family:var(--font-mono);font-size:19px;color:var(--dim);border:1px solid var(--rule-2);border-radius:var(--radius-sm);padding:13px 20px;display:flex;justify-content:space-between}
+.chip.cur{border-color:var(--amber);color:var(--fg)}
+.chip.cur b{color:var(--amber)}
+.chip b{font-weight:500;color:var(--dim-2)}
+.term{margin-top:10px;background:#07060a;border:1px solid var(--rule-2);border-radius:var(--radius-sm);font-family:var(--font-mono);font-size:18px;line-height:1.6;padding:22px 24px;color:var(--dim)}
+.term .p{color:var(--amber)} .term .ok{color:var(--ok)} .term .sim{float:right;font-size:14px;letter-spacing:.12em;color:var(--pager-text);border:1px solid var(--pager);padding:2px 8px;border-radius:var(--radius-pod)}
+/* 05 bot */
+.bot{display:grid;grid-template-columns:560px 1fr;gap:120px;align-items:center;flex:1}
+.bot img{width:520px;image-rendering:pixelated;justify-self:center}
+.bot .title{font-size:76px}
+.bot ul{list-style:none;margin:56px 0 0;padding:0}
+.bot li{font-family:var(--font-mono);font-size:26px;color:var(--dim);padding:16px 0;border-bottom:1px solid var(--rule);display:flex;gap:24px}
+.bot li span{color:var(--dim-2);min-width:220px;font-size:20px;letter-spacing:.06em;padding-top:5px}
+.bot li.cur{color:var(--fg)} .bot li.cur span{color:var(--amber)}
+</style>
+</head>
+<body>
+<deck-stage width="1920" height="1080" no-rail>
+
+<section data-label="02 · Quem fala">
+  <div class="frame">
+    <p class="eyebrow">// SRE DAY CAMPINAS · 2–3 DEZ 2026</p>
+    <h1 class="title">Cluster Agêntico <span class="amber">com kagent</span></h1>
+    <div class="who">
+      <img src="assets/gd-avatar.png" alt="Gabs">
+      <ul>
+        <li class="name">Gabs</li>
+        <li class="reveal" data-step="1"><span class="k">HOJE</span>SRE / plataforma no QuintoAndar</li>
+        <li class="reveal" data-step="2"><span class="k">TAMBÉM</span>sócio da Kickops</li>
+        <li class="reveal" data-step="3"><span class="k">FIAP</span>MBA AI Engineering &amp; Multi-Agents</li>
+        <li class="reveal" data-step="4"><span class="k">ONDE</span>gdantas.com.br</li>
+      </ul>
+    </div>
+  </div>
+  <div class="foot"><span>gd · <b>sre day 2026</b></span><span>02</span></div>
+</section>
+
+<section data-label="05 · Quem mais faz isso">
+  <div class="frame">
+    <p class="eyebrow">// RUNTIMES DE AGENTE</p>
+    <h1 class="title">Quem mais faz isso</h1>
+    <table class="vt">
+      <thead><tr><th>runtime</th><th>onde roda</th><th>definição</th><th>tools (mcp)</th><th>a2a</th><th>preço</th></tr></thead>
+      <tbody>
+        <tr class="reveal" data-step="1"><td>Claude Managed Agents</td><td>SaaS Anthropic</td><td>API / SDK (beta)</td><td>sim, URL + vault</td><td>lead + especialistas</td><td>tokens + US$ 0,08/h</td></tr>
+        <tr class="reveal" data-step="2"><td>Bedrock AgentCore</td><td>SaaS AWS, microVM por sessão</td><td>API, harness, container</td><td>sim, runtime e gateway</td><td>sim</td><td>consumo vCPU/mem</td></tr>
+        <tr class="reveal" data-step="3"><td>Gemini Enterprise / ADK</td><td>SaaS Google</td><td>API, ADK, runtime</td><td>sim, agent gateway</td><td>sim</td><td>consumo vCPU/mem</td></tr>
+        <tr class="reveal" data-step="4"><td>Cursor Cloud Agents</td><td>SaaS Cursor, microVM</td><td>UI, API, Slack, PR</td><td>sim, HTTP</td><td>paralelo, não A2A</td><td>plano + uso do modelo</td></tr>
+        <tr class="reveal kagent" data-step="5"><td>kagent</td><td>o seu cluster, Substrate + gVisor</td><td>CRD + GitOps</td><td>sim, RemoteMCPServer</td><td>nativo</td><td>Apache 2.0 + LLM</td></tr>
+      </tbody>
+    </table>
+    <p class="src">preview: linhas da tabela de 24/11/2026 (kagent-tabela-vendors.md). versão final segue o storyboard.</p>
+  </div>
+  <div class="foot"><span>gd · <b>sre day 2026</b></span><span>05</span></div>
+</section>
+
+<section data-label="10 · Os recursos do kagent 1.0">
+  <div class="frame">
+    <p class="eyebrow">// KAGENT 1.0 · CRDs</p>
+    <h1 class="title">Os recursos do kagent 1.0</h1>
+    <div class="split">
+      <ul class="legend" data-legend>
+        <li data-step="1" data-k="agent"><span class="n">Agent</span><span class="d">template + harness → revisão</span></li>
+        <li data-step="2" data-k="template"><span class="n">AgentTemplate</span><span class="d">prompt, modelo, tools, skills</span></li>
+        <li data-step="3" data-k="harness"><span class="n">Harness</span><span class="d">runtime, imagem, snapshots</span></li>
+        <li data-step="4" data-k="model"><span class="n">ModelConfig</span><span class="d">provedor + Secret da chave</span></li>
+        <li data-step="5" data-k="mcp"><span class="n">RemoteMCPServer</span><span class="d">tools via MCP</span></li>
+        <li data-step="6" data-k="skills"><span class="n">Skills</span><span class="d">instruções + arquivos versionados</span></li>
+        <li data-step="7" data-k="pool"><span class="n">WorkerPool</span><span class="d">Substrate: sandbox gVisor por sessão</span></li>
+        <li data-step="8" data-k="a2a"><span class="n">A2A</span><span class="d">agente chama agente</span></li>
+      </ul>
+      <svg viewBox="20 40 1090 640" xmlns="http://www.w3.org/2000/svg" class="iso">
+<polygon class="slab" points="560.0,120.0 1038.0,396.0 639.7,626.0 161.6,350.0"/>
+<line class="grid" x1="599.8" y1="143.0" x2="201.5" y2="373.0"/>
+<line class="grid" x1="639.7" y1="166.0" x2="241.3" y2="396.0"/>
+<line class="grid" x1="679.5" y1="189.0" x2="281.1" y2="419.0"/>
+<line class="grid" x1="719.3" y1="212.0" x2="321.0" y2="442.0"/>
+<line class="grid" x1="759.2" y1="235.0" x2="360.8" y2="465.0"/>
+<line class="grid" x1="799.0" y1="258.0" x2="400.7" y2="488.0"/>
+<line class="grid" x1="838.9" y1="281.0" x2="440.5" y2="511.0"/>
+<line class="grid" x1="878.7" y1="304.0" x2="480.3" y2="534.0"/>
+<line class="grid" x1="918.5" y1="327.0" x2="520.2" y2="557.0"/>
+<line class="grid" x1="958.4" y1="350.0" x2="560.0" y2="580.0"/>
+<line class="grid" x1="998.2" y1="373.0" x2="599.8" y2="603.0"/>
+<line class="grid" x1="520.2" y1="143.0" x2="998.2" y2="419.0"/>
+<line class="grid" x1="480.3" y1="166.0" x2="958.4" y2="442.0"/>
+<line class="grid" x1="440.5" y1="189.0" x2="918.5" y2="465.0"/>
+<line class="grid" x1="400.7" y1="212.0" x2="878.7" y2="488.0"/>
+<line class="grid" x1="360.8" y1="235.0" x2="838.9" y2="511.0"/>
+<line class="grid" x1="321.0" y1="258.0" x2="799.0" y2="534.0"/>
+<line class="grid" x1="281.1" y1="281.0" x2="759.2" y2="557.0"/>
+<line class="grid" x1="241.3" y1="304.0" x2="719.3" y2="580.0"/>
+<line class="grid" x1="201.5" y1="327.0" x2="679.5" y2="603.0"/>
+<line class="link" data-k="template" x1="460.4" y1="315.5" x2="599.8" y2="373.0"/>
+<line class="link" data-k="harness" x1="599.8" y1="373.0" x2="699.4" y2="453.5"/>
+<line class="link" data-k="model" x1="560.0" y1="212.0" x2="460.4" y2="315.5"/>
+<line class="link" data-k="mcp" x1="659.6" y1="269.5" x2="460.4" y2="315.5"/>
+<line class="link" data-k="skills" x1="281.1" y1="350.0" x2="460.4" y2="315.5"/>
+<line class="link" data-k="pool" x1="619.8" y1="545.5" x2="699.4" y2="453.5"/>
+<line class="link" data-k="a2a" x1="599.8" y1="373.0" x2="440.5" y2="465.0"/>
+<g class="part" data-k="model"><polygon class="f-l" points="496.3,212.0 560.0,248.8 560.0,212.0 496.3,175.2"/><polygon class="f-r" points="623.7,212.0 560.0,248.8 560.0,212.0 623.7,175.2"/><polygon class="f-t" points="560.0,138.4 623.7,175.2 560.0,212.0 496.3,175.2"/></g>
+<g class="part" data-k="mcp"><polygon class="f-l" points="595.9,269.5 659.6,306.3 659.6,251.1 595.9,214.3"/><polygon class="f-r" points="723.3,269.5 659.6,306.3 659.6,251.1 723.3,214.3"/><polygon class="f-t" points="659.6,177.5 723.3,214.3 659.6,251.1 595.9,214.3"/></g>
+<g class="part" data-k="template"><polygon class="f-l" points="380.7,315.5 460.4,361.5 460.4,297.1 380.7,251.1"/><polygon class="f-r" points="540.1,315.5 460.4,361.5 460.4,297.1 540.1,251.1"/><polygon class="f-t" points="460.4,205.1 540.1,251.1 460.4,297.1 380.7,251.1"/></g>
+<g class="part" data-k="skills"><polygon class="f-l" points="217.4,350.0 281.1,386.8 281.1,359.2 217.4,322.4"/><polygon class="f-r" points="344.9,350.0 281.1,386.8 281.1,359.2 344.9,322.4"/><polygon class="f-t" points="281.1,285.6 344.9,322.4 281.1,359.2 217.4,322.4"/></g>
+<g class="part" data-k="agent"><polygon class="f-l" points="520.2,373.0 599.8,419.0 599.8,317.8 520.2,271.8"/><polygon class="f-r" points="679.5,373.0 599.8,419.0 599.8,317.8 679.5,271.8"/><polygon class="f-t" points="599.8,225.8 679.5,271.8 599.8,317.8 520.2,271.8"/></g>
+<g class="part" data-k="harness"><polygon class="f-l" points="619.8,453.5 699.4,499.5 699.4,435.1 619.8,389.1"/><polygon class="f-r" points="779.1,453.5 699.4,499.5 699.4,435.1 779.1,389.1"/><polygon class="f-t" points="699.4,343.1 779.1,389.1 699.4,435.1 619.8,389.1"/></g>
+<g class="part" data-k="a2a"><polygon class="f-l" points="376.7,465.0 440.5,501.8 440.5,455.8 376.7,419.0"/><polygon class="f-r" points="504.2,465.0 440.5,501.8 440.5,455.8 504.2,419.0"/><polygon class="f-t" points="440.5,382.2 504.2,419.0 440.5,455.8 376.7,419.0"/></g>
+<g class="part" data-k="pool"><polygon class="f-l" points="556.0,545.5 619.8,582.3 619.8,499.5 556.0,462.7"/><polygon class="f-r" points="683.5,545.5 619.8,582.3 619.8,499.5 683.5,462.7"/><polygon class="f-t" points="619.8,425.9 683.5,462.7 619.8,499.5 556.0,462.7"/></g>
+</svg>
+
+    </div>
+  </div>
+  <div class="foot"><span>gd · <b>sre day 2026</b></span><span>10</span></div>
+</section>
+
+<section data-label="16 · Anatomia do Bugadeiro">
+  <div class="frame">
+    <p class="eyebrow">// AGENTS/BUGADEIRO.YAML</p>
+    <h1 class="title" style="font-size:64px">Anatomia do Bugadeiro</h1>
+    <div class="codewrap">
+<pre class="code" data-code><span class="ln" data-hl="1"><i>1</i><span class="k">apiVersion:</span><span class="v"> api.kagent.dev/v1alpha3</span></span><span class="ln" data-hl="1"><i>2</i><span class="k">kind:</span><span class="v"> AgentTemplate</span></span><span class="ln"><i>3</i><span class="k">metadata:</span></span><span class="ln"><i>4</i>  <span class="k">name:</span><span class="v"> bugadeiro</span></span><span class="ln"><i>5</i><span class="k">spec:</span></span><span class="ln" data-hl="2"><i>6</i>  <span class="k">modelConfig:</span></span><span class="ln" data-hl="2"><i>7</i>    <span class="k">name:</span><span class="v"> anthropic-sonnet</span></span><span class="ln" data-hl="3"><i>8</i>  <span class="k">systemPromptFrom:</span><span class="c">          # ConfigMap no repo</span></span><span class="ln" data-hl="3"><i>9</i>    <span class="k">configMapKeyRef:</span><span class="v"> { name: bugadeiro-prompt }</span></span><span class="ln"><i>10</i>  <span class="k">tools:</span></span><span class="ln" data-hl="4"><i>11</i>    - <span class="k">mcp:</span></span><span class="ln" data-hl="4"><i>12</i>        <span class="k">server:</span><span class="v"> { name: kagent-tool-server }</span></span><span class="ln" data-hl="4"><i>13</i>        <span class="k">tools:</span><span class="v"> [k8s_get_resources, k8s_apply_manifest]</span></span><span class="ln" data-hl="5"><i>14</i>    - <span class="k">mcp:</span></span><span class="ln" data-hl="5"><i>15</i>        <span class="k">server:</span><span class="v"> { name: github-mcp-server }</span></span><span class="ln" data-hl="5"><i>16</i>        <span class="k">tools:</span><span class="v"> [create_branch, create_pull_request]</span></span><span class="ln" data-hl="6"><i>17</i>  <span class="k">skills:</span></span><span class="ln" data-hl="6"><i>18</i>    - <span class="k">name:</span><span class="v"> nginx-pagina</span></span><span class="ln"><i>19</i><span class="c">---</span></span><span class="ln" data-hl="7"><i>20</i><span class="k">kind:</span><span class="v"> Agent</span><span class="c">                   # template + harness</span></span><span class="ln" data-hl="7"><i>21</i><span class="k">spec:</span></span><span class="ln" data-hl="7"><i>22</i>  <span class="k">template:</span><span class="v"> { ref: { name: bugadeiro } }</span></span><span class="ln" data-hl="7"><i>23</i>  <span class="k">harnessRef:</span><span class="v"> { name: kagent }</span></span></pre>
+      <div class="side">
+        <div class="chip" data-step="1"><span>tipo</span><b>AgentTemplate</b></div>
+        <div class="chip" data-step="2"><span>modelo</span><b>ModelConfig</b></div>
+        <div class="chip" data-step="3"><span>prompt</span><b>ConfigMap</b></div>
+        <div class="chip" data-step="4"><span>cluster</span><b>kagent-tool-server</b></div>
+        <div class="chip" data-step="5"><span>repo</span><b>github-mcp-server</b></div>
+        <div class="chip" data-step="6"><span>skill</span><b>nginx-pagina</b></div>
+        <div class="chip" data-step="7"><span>runtime</span><b>Agent + Harness</b></div>
+        <div class="term reveal" data-step="8"><span class="sim">SIMULADO</span><span class="p">$</span> argo_sync agent-bugadeiro<br>OutOfSync → Syncing → <span class="ok">Synced · Healthy</span><br><span class="p">$</span> kagent agent get bugadeiro<br>bugadeiro &nbsp; READY <span class="ok">True</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span>gd · <b>sre day 2026</b></span><span>16</span></div>
+</section>
+
+<section data-label="20 · Vigia">
+  <div class="frame">
+    <div class="bot">
+      <img src="assets/vigia.png" alt="Vigia">
+      <div>
+        <p class="eyebrow">// AGENTE 02 · INVESTIGAÇÃO</p>
+        <h1 class="title">Vigia: o agente<br>que <span class="amber">investiga</span></h1>
+        <p class="lede">lê estado, eventos, logs e métricas; qualquer escrita pede aprovação.</p>
+        <ul>
+          <li data-step="1"><span>LÊ</span>k8s · logs · eventos · PromQL · Grafana MCP</li>
+          <li data-step="2"><span>ESCREVE</span>só com requireApproval</li>
+          <li data-step="3"><span>SKILL</span>alerta-quebrado</li>
+          <li data-step="4"><span>SCHEDULE</span>*/5 * * * * · America/Sao_Paulo</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span>gd · <b>sre day 2026</b></span><span>20</span></div>
+</section>
+
+</deck-stage>
+<script>
+// Passos: cada [data-step] liga quando step >= n (.on) e é o atual quando step == n (.cur).
+// [data-hl] em linhas de código acende junto com o passo de mesmo número; [data-k] liga legenda e figura.
+(() => {
+  const state = new WeakMap();
+  const max = (sec) => Math.max(0, ...[...sec.querySelectorAll('[data-step]')].map(e => +e.dataset.step));
+  function apply(sec) {
+    const s = state.get(sec) || 0;
+    sec.querySelectorAll('[data-step]').forEach(e => {
+      const n = +e.dataset.step; e.classList.toggle('on', s >= n); e.classList.toggle('cur', s === n);
+    });
+    sec.querySelectorAll('[data-hl]').forEach(e => e.classList.toggle('hl', +e.dataset.hl === s));
+    const cur = sec.querySelector('[data-legend] li.cur');
+    sec.querySelectorAll('svg [data-k]').forEach(e => e.classList.toggle('cur', !!cur && e.dataset.k === cur.dataset.k));
+  }
+  window.__deckStep = (dir, sec) => {
+    if (!sec) return false;
+    const s = state.get(sec) || 0, m = max(sec);
+    if (dir > 0 && s < m) { state.set(sec, s + 1); apply(sec); return true; }
+    if (dir < 0 && s > 0) { state.set(sec, s - 1); apply(sec); return true; }
+    return false;
+  };
+  window.__deckSet = (sec, n) => { state.set(sec, Math.min(n ?? max(sec), max(sec))); apply(sec); };
+  document.querySelectorAll('deck-stage > section').forEach(apply);
+})();
+</script>
+<script src="deck-stage.js"></script>
+</body>
+</html>

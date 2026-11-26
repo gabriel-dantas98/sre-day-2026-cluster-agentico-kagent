@@ -1,0 +1,20 @@
+# Site local de postmortems da talk. Rodar: pip install -r requirements-docs.txt && mkdocs serve
+# Sem GitHub Pages: só local (http://127.0.0.1:8000).
+site_name: SRE Day 2026 · Cluster Agêntico
+site_description: Postmortems e evidências escritos pelos agentes (Jerônimo + Bugadeiro) durante a demo.
+docs_dir: docs          # docs/postmortems é symlink para ../postmortems (pasta onde os agentes abrem PR)
+site_dir: site
+theme:
+  name: readthedocs
+  locale: pt_BR
+markdown_extensions:
+  - toc:
+      permalink: true
+  - tables
+  - admonition
+nav:
+  - Início: index.md
+  - Desenvolvimento local: dev-loop-local.md
+  - Postmortems:
+      - postmortems/index.md
+      - Modelo: postmortems/_modelo.md

@@ -55,3 +55,10 @@ kubeEtcd:
   enabled: false
 kubeProxy:
   enabled: false
+
+# Slide 25 test: no admission webhook, so invalid PromQL only shows in operator logs.
+prometheusOperator:
+  tls:
+    enabled: false
+  admissionWebhooks:
+    enabled: false
