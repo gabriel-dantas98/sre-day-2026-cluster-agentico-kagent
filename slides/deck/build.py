@@ -1,0 +1,370 @@
+#!/usr/bin/env python3
+"""Gera slides/deck/index.html a partir de slides/deck/slides/*.md. Só stdlib.
+
+Uso:  python3 slides/deck/build.py          (gera uma vez)
+      python3 slides/deck/build.py --watch  (regera quando um .md muda)
+Formato dos .md: ver slides/deck/README.md.
+"""
+import html, json, re, sys, time
+from pathlib import Path
+
+D = Path(__file__).resolve().parent
+REPO = D.parents[1]
+SRC = D / "slides"
+AGENTS = {"bug-developer": "Bugadeiro", "plantonista": "Vigia", "sre-observability": "Grafos",
+          "sre": "Helm", "sao-jeronimo": "Jerônimo"}
+ALIAS = {v.lower(): k for k, v in AGENTS.items()} | {"jeronimo": "sao-jeronimo", "eu": "eu", "gabs": "eu"}
+RUNBOOK = "http://127.0.0.1:4747"
+
+
+def esc(s):
+    return html.escape(s, quote=False)
+
+
+def inline(s):
+    """`code`, **forte**, *âmbar*, [texto](url), \\n -> <br>."""
+    out, parts = [], re.split(r"(`[^`]+`)", s)
+    for p in parts:
+        if p.startswith("`") and p.endswith("`") and len(p) > 1:
+            out.append(f"<code>{esc(p[1:-1])}</code>")
+            continue
+        p = esc(p)
+        p = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", p)
+        p = re.sub(r"\*(.+?)\*", r'<span class="amber">\1</span>', p)
+        p = re.sub(r"\[([^\]]+)\]\(([^)]+)\)", r'<a href="\2">\1</a>', p)
+        p = p.replace("\\n", "<br>")
+        out.append(p)
+    return "".join(out)
+
+
+def parse_front(text):
+    meta = {}
+    if text.startswith("---\n"):
+        end = text.index("\n---", 4)
+        for line in text[4:end].splitlines():
+            if ":" in line and not line.lstrip().startswith("#"):
+                k, v = line.split(":", 1)
+                meta[k.strip()] = v.strip()
+        text = text[end + 4:].lstrip("\n")
+    return meta, text
+
+
+def agent_img(aid, cls="sprite"):
+    aid = ALIAS.get(aid.lower(), aid)
+    if aid not in AGENTS:
+        return ""
+    return (f'<picture class="{cls}"><source srcset="assets/agents/{aid}.png" media="(prefers-reduced-motion: reduce)">'
+            f'<img src="assets/agents/{aid}.gif" alt="{AGENTS[aid]}"></picture>')
+
+
+class Slide:
+    def __init__(self, path):
+        self.path = path
+        raw = path.read_text(encoding="utf-8")
+        self.meta, body = parse_front(raw)
+        body, _, notes = body.partition("\n???")
+        self.notes = notes.strip()
+        self.analogia = "<!-- analogia: Gabs define -->" in body
+        self.body = body.replace("<!-- analogia: Gabs define -->", "")
+        self.step = 0
+        self.anim = self.meta.get("anim", "rise")
+        self.hl = []
+        for part in filter(None, (x.strip() for x in self.meta.get("hl", "").split(","))):
+            a, _, b = part.partition("-")
+            self.hl.append((int(a), int(b or a)))
+
+    def nxt(self, explicit=None):
+        if explicit is not None:
+            return int(explicit)  # passo fixo: não mexe no contador
+        self.step += 1
+        return self.step
+
+    # ---- blocos ----
+    def render_blocks(self, text):
+        lines, i, out = text.splitlines(), 0, []
+        para = []
+        lst = []
+
+        def flush_list():
+            if not lst:
+                return
+            keyed = any(" :: " in x for x in lst)
+            items = []
+            for x in lst:
+                m = re.match(r"^\[(\d+)\]\s*(.*)$", x)
+                st = self.nxt(m.group(1) if m else None) if self.meta.get("steps") != "off" else 0
+                x = m.group(2) if m else x
+                attr = f' data-step="{st}" class="reveal dimmable"' if st else ""
+                if " :: " in x:
+                    k, v = x.split(" :: ", 1)
+                    items.append(f'<li{attr}><span class="k">{inline(k)}</span><span class="v">{inline(v)}</span></li>')
+                else:
+                    items.append(f"<li{attr}><span class=\"v\">{inline(x)}</span></li>")
+            out.append(f'<ul class="list{" keyed" if keyed else ""}">' + "".join(items) + "</ul>")
+            lst.clear()
+
+        while i < len(lines):
+            ln = lines[i]
+            s = ln.strip()
+            if s.startswith("- "):
+                lst.append(s[2:]); i += 1; continue
+            flush_list()
+            if s.startswith("```"):
+                info = s[3:].strip().split()
+                kind = info[0] if info else "code"
+                opts = dict(x.split("=", 1) if "=" in x else (x, "1") for x in info[1:])
+                buf = []
+                i += 1
+                while i < len(lines) and not lines[i].strip().startswith("```"):
+                    buf.append(lines[i]); i += 1
+                i += 1
+                out.append(self.fence(kind, opts, buf))
+                continue
+            if s.startswith(":::"):
+                info = s[3:].strip().split()
+                kind = info[0] if info else ""
+                opts = dict(x.split("=", 1) if "=" in x else (x, "1") for x in info[1:])
+                buf = []
+                i += 1
+                while i < len(lines) and lines[i].strip() != ":::":
+                    buf.append(lines[i]); i += 1
+                i += 1
+                out.append(getattr(self, "blk_" + kind)(opts, [b for b in buf if b.strip()]))
+                continue
+            if s.startswith("|"):
+                buf = []
+                while i < len(lines) and lines[i].strip().startswith("|"):
+                    buf.append(lines[i].strip()); i += 1
+                out.append(self.table(buf)); continue
+            if s.startswith("+++"):
+                out.append("\x00SPLIT\x00"); i += 1; continue
+            if s.startswith("### "):
+                out.append(f'<p class="eyebrow">{inline(s[4:])}</p>')
+            elif s.startswith("## "):
+                out.append(f'<h2 class="sub">{inline(s[3:])}</h2>')
+            elif s.startswith("# "):
+                tl = [s[2:]]
+                while i + 1 < len(lines) and lines[i + 1].strip().startswith("# "):
+                    i += 1; tl.append(lines[i].strip()[2:])
+                out.append(f'<h1 class="title">{"<br>".join(inline(t) for t in tl)}</h1>')
+            elif s.startswith("> "):
+                out.append(f'<p class="lede">{inline(s[2:])}</p>')
+            elif s.startswith("<"):
+                out.append(s)
+            elif s.startswith("!agent "):
+                out.append(agent_img(s.split()[1], "sprite big"))
+            elif s.startswith("!img "):
+                out.append(f'<img class="pic" src="{esc(s.split()[1])}" alt="">')
+            elif s.startswith("!run "):
+                out.append(self.run_btn(s[5:].strip()))
+            elif s:
+                m = re.match(r"^\[(\d+)\]\s*(.*)$", s)
+                if m:
+                    out.append(f'<p class="para reveal" data-step="{self.nxt(m.group(1))}">{inline(m.group(2))}</p>')
+                else:
+                    out.append(f'<p class="para">{inline(s)}</p>')
+            i += 1
+        flush_list()
+        return "\n".join(out)
+
+    def run_btn(self, cell):
+        return (f'<button class="run" data-cell="{esc(cell)}" title="dispara a célula no runbook-ui (127.0.0.1:4747)">'
+                f'<span>▶</span> runbook · {esc(cell)}</button>')
+
+    def fence(self, kind, opts, buf):
+        st = self.nxt(opts.get("step")) if "nostep" not in opts else 0
+        attr = f' data-step="{st}"' if st else ""
+        if kind == "term":
+            sim = '<span class="sim">SIMULADO</span>' if "sim" in opts else ""
+            title = f'<span class="ttl">{esc(opts.get("title", "").replace("_", " "))}</span>' if opts.get("title") else ""
+            rows = []
+            for n, b in enumerate(buf):
+                if b.startswith("$ "):
+                    rows.append(f'<span class="tl" style="--i:{n}"><span class="p">$</span> {esc(b[2:])}</span>')
+                elif b.startswith("! "):
+                    rows.append(f'<span class="tl warn" style="--i:{n}">{esc(b[2:])}</span>')
+                elif b.startswith("+ "):
+                    rows.append(f'<span class="tl ok" style="--i:{n}">{esc(b[2:])}</span>')
+                else:
+                    rows.append(f'<span class="tl" style="--i:{n}">{esc(b)}</span>')
+            anim = opts.get("anim", "type")
+            return f'<div class="term reveal a-{anim}"{attr}>{sim}{title}{"".join(rows)}</div>'
+        cls = " reveal" if st else ""
+        return f'<pre class="snip{cls}"{attr}>{esc(chr(10).join(buf))}</pre>'
+
+    def table(self, rows):
+        cells = [[c.strip() for c in r.strip("|").split("|")] for r in rows if not re.match(r"^\|[\s:|-]+\|$", r)]
+        head, body = cells[0], cells[1:]
+        hi = self.meta.get("highlight", "").lower()
+        th = "".join(f"<th>{inline(c)}</th>" for c in head)
+        trs = []
+        for r in body:
+            st = self.nxt()
+            cls = "reveal" + (" hi" if hi and r[0].lower().startswith(hi) else "")
+            trs.append(f'<tr class="{cls}" data-step="{st}">' + "".join(f"<td>{inline(c)}</td>" for c in r) + "</tr>")
+        return f'<table class="vt"><thead><tr>{th}</tr></thead><tbody>{"".join(trs)}</tbody></table>'
+
+    # ::: flow  -> nós em linha ligados por conectores que se desenham
+    def blk_flow(self, opts, buf):
+        nodes = []
+        for n, b in enumerate(buf):
+            m = re.match(r"^\[(\d+)\]\s*(.*)$", b.strip())
+            st = self.nxt(m.group(1) if m else None)
+            b = m.group(2) if m else b.strip()
+            lab, _, sub = b.partition("|")
+            ag = ""
+            mm = re.match(r"^@([\w-]+)\s*(.*)$", lab.strip())
+            if mm:
+                ag = agent_img(mm.group(1), "mini"); lab = mm.group(2) or AGENTS.get(ALIAS.get(mm.group(1).lower(), mm.group(1)), "")
+            if n:
+                nodes.append(f'<div class="edge reveal" data-step="{st}"><i></i></div>')
+            nodes.append(f'<div class="node reveal" data-step="{st}">{ag}<b>{inline(lab.strip())}</b>'
+                         + (f"<span>{inline(sub.strip())}</span>" if sub else "") + "</div>")
+        d = "col" if opts.get("dir") == "col" else "row"
+        d += (" sm" if "sm" in opts else "") + (" lg" if "lg" in opts else "")
+        return f'<div class="flow {d} a-{opts.get("anim", "draw")}">' + "".join(nodes) + "</div>"
+
+    # ::: stack -> camadas que pousam uma a uma
+    def blk_stack(self, opts, buf):
+        items = []
+        for b in buf:
+            m = re.match(r"^\[(\d+)\]\s*(.*)$", b.strip())
+            st = self.nxt(m.group(1) if m else None)
+            b = m.group(2) if m else b.strip()
+            ind = (len(b) - len(b.lstrip())) // 2
+            lab, _, sub = b.strip().partition("|")
+            items.append(f'<div class="layer reveal" data-step="{st}" style="--d:{ind}"><b>{inline(lab.strip())}</b>'
+                         + (f"<span>{inline(sub.strip())}</span>" if sub else "") + "</div>")
+        return f'<div class="stack a-{opts.get("anim", "land")}">' + "".join(items) + "</div>"
+
+    # ::: tree -> indentação = nível; cada linha um passo (ou [n])
+    def blk_tree(self, opts, buf):
+        items = []
+        for raw in buf:
+            ind = (len(raw) - len(raw.lstrip())) // 2
+            b = raw.strip()
+            m = re.match(r"^\[(\d+)\]\s*(.*)$", b)
+            st = self.nxt(m.group(1) if m else None)
+            b = m.group(2) if m else b
+            lab, _, sub = b.partition("|")
+            items.append(f'<div class="tn reveal" data-step="{st}" style="--d:{ind}"><b>{inline(lab.strip())}</b>'
+                         + (f"<span>{inline(sub.strip())}</span>" if sub else "") + "</div>")
+        return '<div class="tree a-draw">' + "".join(items) + "</div>"
+
+    # ::: cards -> TÍTULO | texto
+    def blk_cards(self, opts, buf):
+        items = []
+        for b in buf:
+            m = re.match(r"^\[(\d+)\]\s*(.*)$", b.strip())
+            st = self.nxt(m.group(1) if m else None)
+            b = m.group(2) if m else b.strip()
+            t, _, x = b.partition("|")
+            items.append(f'<div class="card reveal" data-step="{st}"><b>{inline(t.strip())}</b><span>{inline(x.strip())}</span></div>')
+        return f'<div class="cards n{opts.get("cols", len(items))}">' + "".join(items) + "</div>"
+
+    # ::: chat -> quem: texto
+    def blk_chat(self, opts, buf):
+        items = []
+        for b in buf:
+            m = re.match(r"^\[(\d+)\]\s*(.*)$", b.strip())
+            st = self.nxt(m.group(1) if m else None)
+            b = m.group(2) if m else b.strip()
+            who, _, txt = b.partition(":")
+            w = ALIAS.get(who.strip().lower(), who.strip())
+            me = w == "eu"
+            av = "" if me else agent_img(w, "av")
+            name = "gabs" if me else AGENTS.get(w, who.strip())
+            items.append(f'<div class="msg reveal {"me" if me else "bot"}" data-step="{st}">{av}<div class="bubble">'
+                         f'<em>{esc(name)}</em>{inline(txt.strip())}</div></div>')
+        return '<div class="chat">' + "".join(items) + "</div>"
+
+    # ::: lineup -> fila de agentes animados
+    def blk_lineup(self, opts, buf):
+        ids = " ".join(buf).split()
+        cells = "".join(f'<figure>{agent_img(a, "lu")}<figcaption>{esc(AGENTS[ALIAS.get(a.lower(), a)])}'
+                        f'<small>{esc(ALIAS.get(a.lower(), a))}</small></figcaption></figure>' for a in ids)
+        return f'<div class="lineup">{cells}</div>'
+
+    # ::: big -> número gigante com contagem
+    def blk_big(self, opts, buf):
+        items = []
+        for b in buf:
+            m = re.match(r"^\[(\d+)\]\s*(.*)$", b.strip())
+            st = self.nxt(m.group(1) if m else None)
+            b = m.group(2) if m else b.strip()
+            n, _, lab = b.partition("|")
+            num = re.sub(r"(\d+(?:[.,]\d+)?)", r'<span data-count="\1">\1</span>', esc(n.strip()), count=1)
+            items.append(f'<div class="bn reveal" data-step="{st}"><b>{num}</b><span>{inline(lab.strip())}</span></div>')
+        return f'<div class="bigs {opts.get("size", "")}">' + "".join(items) + "</div>"
+
+    # ::: code -> arquivo real do repo (file=, lines=a-b); hl do frontmatter acende por passo
+    def blk_code(self, opts, buf):
+        f = opts.get("file") or self.meta.get("file")
+        a, b = (opts.get("lines") or self.meta.get("lines") or "1-40").split("-")
+        src = (REPO / f).read_text(encoding="utf-8").splitlines()
+        a, b = int(a), min(int(b), len(src))
+        rows = []
+        for n in range(a, b + 1):
+            line = src[n - 1]
+            steps = [k + 1 for k, (x, y) in enumerate(self.hl) if x <= n <= y]
+            m = re.match(r"^(\s*)(#.*)$", line)
+            if m:
+                body = f'{m.group(1)}<span class="c">{esc(m.group(2))}</span>'
+            else:
+                mm = re.match(r"^(\s*-?\s*)([\w.\-/]+:)(.*)$", line)
+                body = (f'{esc(mm.group(1))}<span class="k">{esc(mm.group(2))}</span><span class="v">{esc(mm.group(3))}</span>'
+                        if mm else f'<span class="v">{esc(line)}</span>')
+            hl = f' data-hl="{" ".join(map(str, steps))}"' if steps else ""
+            rows.append(f'<span class="ln"{hl}><i>{n}</i>{body}</span>')
+        return (f'<div class="file"><div class="fname">{esc(f)}<span>linhas {a}–{b}</span></div>'
+                f'<pre class="code">{"".join(rows)}</pre></div>')
+
+    def render(self, idx, total):
+        lay = self.meta.get("layout", "title")
+        body = self.render_blocks(self.body)
+        if "\x00SPLIT\x00" in body:
+            l, r = body.split("\x00SPLIT\x00", 1)
+            ratio = self.meta.get("split", "")
+            head = []
+            m = re.match(r'^\s*((?:<p class="eyebrow">.*?</p>|<h1 class="title">.*?</h1>|<h2 class="sub">.*?</h2>)\s*)+', l, re.S)
+            if m:
+                head, l = m.group(0), l[m.end():]
+            body = (f'<header class="hd">{"".join(head)}</header>' if head else "") + \
+                f'<div class="split {ratio}"><div class="col-l">{l}</div><div class="col-r">{r}</div></div>'
+        label = self.meta.get("label") or self.path.stem
+        num = re.match(r"^(\d+[a-z]?)", self.path.stem)
+        num = num.group(1) if num else str(idx + 1)
+        tag = '<span class="analogia" title="analogia: Gabs define">analogia · gabs define</span>' if self.analogia else ""
+        foot = "" if lay in ("cover", "section") else f'<div class="foot"><span>gd · <b>sre day 2026</b></span><span>{num} / {total}</span></div>'
+        runs = "".join(self.run_btn(c.strip()) for c in self.meta.get("run", "").split(",") if c.strip())
+        runs = f'<div class="runs">{runs}</div>' if runs else ""
+        return (f'<section data-label="{esc(label)}" class="l-{lay} anim-{self.anim}">\n'
+                f'<div class="frame">{body}</div>{tag}{runs}{foot}\n</section>')
+
+
+def build():
+    files = sorted(p for p in SRC.glob("*.md") if not p.name.startswith("_"))
+    slides = [Slide(p) for p in files]
+    total = len(slides)
+    secs = "\n\n".join(s.render(i, total) for i, s in enumerate(slides))
+    notes = [s.notes for s in slides]
+    tpl = (D / "template.html").read_text(encoding="utf-8")
+    out = (tpl.replace("<!--SLIDES-->", secs)
+              .replace("/*NOTES*/[]", json.dumps(notes, ensure_ascii=False).replace("</", "<\\/")))
+    (D / "index.html").write_text(out, encoding="utf-8")
+    print(f"index.html: {total} slides")
+
+
+if __name__ == "__main__":
+    build()
+    if "--watch" in sys.argv:
+        seen = {}
+        while True:
+            time.sleep(0.7)
+            cur = {p: p.stat().st_mtime for p in list(SRC.glob("*.md")) + [D / "template.html"]}
+            if seen and cur != seen:
+                try:
+                    build()
+                except Exception as e:  # mantém o watch vivo
+                    print("erro:", e)
+            seen = cur
