@@ -1,6 +1,6 @@
-# Storyboard v1.1 — Cluster Agêntico com kagent (SRE Day Campinas, 2–3/12/2026)
+# Storyboard v1.2 — Cluster Agêntico com kagent (SRE Day Campinas, 2–3/12/2026)
 
-Para revisão do Gabs. Sem arte final. v1.1 incorpora as respostas de 25/11 (t1066u). Alvo: 40 min. Cada slide: **texto na tela** (curto), *nota do palestrante*, visual e o que acontece ao avançar (→).
+Para revisão do Gabs. Sem arte final. v1.1/v1.2 incorporam as respostas de 25/11 (t1066u, t1067u). Alvo: 40 min. Cada slide: **texto na tela** (curto), *nota do palestrante*, visual e o que acontece ao avançar (→).
 Convenções: `[lê]` roda sozinho ao aparecer · `[escreve]` fica armado, Enter confirma, → pula · `[chat]` conversa A2A com o agente no próprio slide. Tudo roda no Mac via servidor local (127.0.0.1, motor do runbook-ui) e tem modo `--dry` para ensaio.
 Mood board: `art/moodboard/moodboard-v1.png`.
 
@@ -27,8 +27,8 @@ Mood board: `art/moodboard/moodboard-v1.png`.
 - →: nada roda.
 
 **02 · Quem fala**
-- Tela: "Gabs" · SRE / plataforma no QuintoAndar · sócio da Kickops · FIAP: `[papel a definir]` · gdantas.com.br.
-- Nota: 20 segundos. Plataforma é o lugar de onde vejo o problema.
+- Tela: "Gabs" · SRE / plataforma no QuintoAndar · sócio da Kickops · FIAP: aluno do MBA AI Engineering & Multi-Agents (abr/2026–abr/2027) · Eng. da Computação FIAP (2016–2020) · gdantas.com.br.
+- Nota: 20 segundos. Plataforma é o lugar de onde vejo o problema. (FIAP conforme gdantas.com.br/cv e LinkedIn /in/gabrieldantasg, consultados em 25/11/2026.)
 - Visual: avatar à esquerda, 4 linhas mono à direita, cada uma entra num passo.
 - →: 4 passos (uma linha por vez).
 
@@ -117,10 +117,10 @@ Mood board: `art/moodboard/moodboard-v1.png`.
 - →: nada roda.
 
 **16 · Anatomia do Bugadeiro**
-- Tela: vista explodida: AgentTemplate (prompt) · ModelConfig (Anthropic) · tools MCP (kagent-tool-server: get/apply/create) · skill (`nginx-pagina`, gera o HTML) · RBAC (ServiceAccount, só namespace demo) · Harness.
-- Nota: cada peça é um YAML no repo; mostro o arquivo com a linha acesa.
+- Tela: vista explodida: AgentTemplate (prompt) · ModelConfig (Anthropic) · tools MCP: kagent-tool-server (get/apply/create no k8s) + `github/github-mcp-server` oficial com o token do GitHub App (só toolsets de repo e PR) · skill (`nginx-pagina`, gera o HTML) · RBAC (ServiceAccount, só namespace demo) · Harness.
+- Nota: cada peça é um YAML no repo; mostro o arquivo com a linha acesa. Dois MCPs = duas mãos: uma no cluster, outra no repo.
 - Visual: arquivo aberto (template.yaml) à direita com highlight por passo; à esquerda o diagrama explodido.
-- →: 6 passos de highlight.
+- →: 7 passos de highlight.
 
 **17 · O crachá do Bugadeiro**
 - Tela: título "Duas chaves, dois cadeados" · esquerda: ServiceAccount + Role → escreve no namespace `demo` · direita: GitHub App `bugadeiro-sre-day` → só este repo: lê código, abre PR; token de 1 h; merge é humano.
@@ -179,9 +179,9 @@ Mood board: `art/moodboard/moodboard-v1.png`.
 
 **26 · Corrige no repo, não no chart**
 - Tela: eu → Vigia: "pede pro Bugadeiro corrigir no repo." Vigia → Bugadeiro (A2A). Bugadeiro: link do PR, autor `bugadeiro-sre-day[bot]`.
-- Nota: o conserto passa pelo git com a identidade do App; o merge é meu. Nada de editar recurso na mão nem mexer no chart.
+- Nota: o conserto passa pelo git com a identidade do App. Eu abro o PR no GitHub e clico merge ao vivo; o slide não mergeia. Nada de editar recurso na mão nem mexer no chart.
 - Visual: duas bolhas com os sprites; card do PR (título, autor bot, diff de 1 linha).
-- →: `[chat]` pedido · `[lê]` `gh pr view` · `[escreve]` merge · `[escreve]` argo sync.
+- →: `[chat]` pedido · `[lê]` `gh pr view` · (pausa: merge clicado por mim no GitHub) · `[lê]` espera o commit no `main` · `[escreve]` argo sync.
 
 **27 · Nova evidência**
 - Tela: regra carregada · alerta aparece no Alertmanager.
@@ -191,9 +191,9 @@ Mood board: `art/moodboard/moodboard-v1.png`.
 
 **28 · Postmortem**
 - Tela: "o livro de ocorrências" · `postmortems/2026-12-0X-alerta-sem-pilha.md` + `postmortems/evidencias/…` · linha do tempo, causa, evidências, ação.
-- Nota: Jerônimo escreve a partir das sessões e evidências; Bugadeiro (o único com o App) abre o PR; vira página no mkdocs.
+- Nota: Jerônimo escreve a partir das sessões e evidências; Bugadeiro (o único com o App) abre o PR; eu clico merge no GitHub; vira página no mkdocs local (`mkdocs serve`, sem Pages).
 - Visual: documento renderizado no mkdocs à direita, preenchido seção a seção; miniaturas das evidências.
-- →: `[chat]` Jerônimo escreve e pede o PR ao Bugadeiro · `[lê]` `gh pr view` (arquivos) · `[escreve]` merge · `[lê]` página do mkdocs.
+- →: `[chat]` Jerônimo escreve e pede o PR ao Bugadeiro · `[lê]` `gh pr view` (arquivos) · (pausa: merge clicado no GitHub) · `[lê]` `git pull` + página no `mkdocs serve` (127.0.0.1:8000).
 
 **29 · A ronda, de perto**
 - Tela: "como o agente fica de ouvido" · Schedule: cron de 5 campos + fuso + prompt fixo → nova sessão a cada execução · histórico com estado (PENDING → RUNNING → SUCCEEDED/FAILED/TIMED_OUT) · horário perdido é pulado, não acumula.
@@ -220,6 +220,8 @@ Mood board: `art/moodboard/moodboard-v1.png`.
 - Foundry Agent Service, A2A 1.0: https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/hosted-agents
 - Kubiya (runners em k8s, MCP): https://docs.kubiya.ai/mcp/overview
 - Scheduled runs (1.0, consultado em 25/11/2026): https://kagent.dev/docs/kagent/latest/agents/scheduled-runs/ (cron de 5 campos, "Every few minutes" de 1 a 30 min, nova sessão por execução, guardado no banco, gerido pela UI ou `kagent.api.v1.ScheduledRunService`; o CLI não gere schedules)
+- FIAP (slide 02): https://gdantas.com.br/cv (Formação) e https://www.linkedin.com/in/gabrieldantasg (Education), consultados em 25/11/2026
+- GitHub MCP oficial: https://github.com/github/github-mcp-server
 - Webhook de validação de PrometheusRule: `prometheusOperator.admissionWebhooks.enabled` (padrão `true`) no values do kube-prometheus-stack 93.11.0: https://github.com/prometheus-community/helm-charts/blob/main/charts/kube-prometheus-stack/values.yaml
 - GitHub Apps (token de instalação expira em 1 h): https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/generating-an-installation-access-token-for-a-github-app · khook: https://github.com/kagent-dev/khook (último release v0.0.4, 18/09/2025) · Skills: https://kagent.dev/docs/kagent/latest/skills-and-mcp/skills/
 
@@ -229,8 +231,10 @@ Mood board: `art/moodboard/moodboard-v1.png`.
 2. Erro = PromQL inválido numa PrometheusRule, com `prometheusOperator.admissionWebhooks.enabled: false` nos values do GitOps (config de demo, dita no slide 24).
 3. Detecção = Schedule nativo do kagent 1.0 a cada 5 min, disparado na hora no palco.
 4. PRs do Bugadeiro via GitHub App restrito a este repo.
-5. Postmortem + evidências em `postmortems/` neste repo, renderizado com mkdocs.
+5. Postmortem + evidências em `postmortems/` neste repo, renderizado com mkdocs só local (`mkdocs.yml` na raiz, `docs/postmortems` → `../postmortems`).
 6. 40 min.
+7. Merge ao vivo clicado no GitHub; nenhum slide roda `gh pr merge`.
+8. MCP do GitHub = `github/github-mcp-server` oficial com o token do App.
 
 ## A fazer pelo Gabs: GitHub App do Bugadeiro (não criado)
 
@@ -239,12 +243,11 @@ Mood board: `art/moodboard/moodboard-v1.png`.
 3. "Only on this account" → Install → "Only select repositories" → `sre-day-2026-cluster-agentico-kagent`.
 4. Gerar a private key (.pem) e guardar no SSM como SecureString (ex.: `/sre-day/kagent/github-app/private-key`), junto com App ID e Installation ID. Não colar no chat nem no repo.
 5. Proteção do `main`: exigir PR (o bot não faz push direto e não mergeia).
-6. Eu ligo o resto: ExternalSecret → Secret no namespace do agente → tool/MCP do GitHub troca a chave por token de instalação (1 h).
+6. Eu ligo o resto: ExternalSecret → Secret no namespace do agente → `github/github-mcp-server` (oficial) recebe o token de instalação (1 h), renovado a partir da chave do App.
 
 ## Perguntas em aberto
 
-1. **mkdocs**: não achei `mkdocs.yml` nem workflow no `main` deste repo, e o repo é privado sem GitHub Pages ligado. Você pensou em outro repo, ou eu crio `mkdocs.yml` + `docs/` apontando para `postmortems/`? No palco: `mkdocs serve` local ou Pages (Pages em repo privado exige plano pago)?
-2. **Papel na FIAP** (slide 02).
-3. **Qual MCP do GitHub** o Bugadeiro usa com o token do App: o servidor oficial `github/github-mcp-server` ou uma tool mínima nossa (só criar branch, commit e PR)?
-4. **Merge ao vivo**: você clica merge no GitHub (mais teatral) ou o slide roda `gh pr merge` com o seu usuário?
-5. **khook** ficou só numa nota do slide 29. Ok assim?
+1. **khook** ficou só numa nota do slide 29. Ok assim?
+2. **Kickops** (slide 02): não aparece em gdantas.com.br/cv nem no LinkedIn; manter?
+3. **A validar no kind-lab**: com o webhook desligado, o operator descarta a PromQL inválida e só loga (slide 25 depende disso).
+4. **Renovação do token do App**: o token de instalação dura 1 h; o `github-mcp-server` não renova sozinho. Precisa de um sidecar/CronJob que gere o token a partir da chave (decido na implementação).
