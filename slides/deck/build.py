@@ -215,7 +215,11 @@ class Slide:
             ag = ""
             mm = re.match(r"^@([\w-]+)\s*(.*)$", lab.strip())
             if mm:
-                ag = agent_img(mm.group(1), "mini"); lab = mm.group(2) or AGENTS.get(ALIAS.get(mm.group(1).lower(), mm.group(1)), "")
+                if mm.group(1) == "argo":
+                    ag = '<img class="argo-mark" src="assets/argo-events/argo-icon-color.svg" alt="Argo">'
+                    lab = mm.group(2) or "Argo Events"
+                else:
+                    ag = agent_img(mm.group(1), "mini"); lab = mm.group(2) or AGENTS.get(ALIAS.get(mm.group(1).lower(), mm.group(1)), "")
             if n:
                 nodes.append(f'<div class="edge reveal" data-step="{st}"><i></i></div>')
             nodes.append(f'<div class="node reveal" data-step="{st}">{ag}<b>{inline(lab.strip())}</b>'
@@ -326,7 +330,7 @@ class Slide:
             l, r = body.split("\x00SPLIT\x00", 1)
             ratio = self.meta.get("split", "")
             head = []
-            m = re.match(r'^\s*((?:<p class="eyebrow">.*?</p>|<h1 class="title">.*?</h1>|<h2 class="sub">.*?</h2>)\s*)+', l, re.S)
+            m = re.match(r'^\s*((?:<p class="eyebrow">.*?</p>|<h1 class="title[^"]*">.*?</h1>|<h2 class="sub">.*?</h2>)\s*)+', l, re.S)
             if m:
                 head, l = m.group(0), l[m.end():]
             body = (f'<header class="hd">{"".join(head)}</header>' if head else "") + \

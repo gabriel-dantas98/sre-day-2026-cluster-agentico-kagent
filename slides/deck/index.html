@@ -158,6 +158,14 @@ pre.snip{font-family:var(--font-mono);font-size:18px;line-height:1.55;background
 .l-code .split ul.list li .k{min-width:150px;font-size:16px}
 .l-split pre.snip{font-size:15px;margin-top:0}
 .col-r .pic{margin-top:18px;max-height:330px}
+.title.with-mark{display:flex;align-items:center;gap:22px;font-size:68px;line-height:1.08}
+.title.with-mark .argo-mark{height:128px;width:auto;flex:none;image-rendering:auto;filter:drop-shadow(0 0 16px rgba(254,115,62,.28))}
+.node .argo-mark{width:52px;height:auto;margin-bottom:4px;image-rendering:auto}
+.hd:has(.title.with-mark)+.split{margin-top:16px}
+.hd:has(.title.with-mark)+.split .flow{margin-top:12px}
+.hd:has(.title.with-mark)+.split .flow.col .edge{height:14px}
+.hd:has(.title.with-mark)+.split .node{padding:12px 20px}
+.hd:has(.title.with-mark)+.split .flow.col .node .mini{width:44px}
 .pic{max-width:100%;border:1px solid var(--rule-2);border-radius:var(--radius-md)}
 .pair{display:flex;gap:60px;margin-top:auto;justify-content:center}.pair .sprite{width:230px}
 .seal{font-family:var(--font-mono);font-size:17px;letter-spacing:.1em;text-transform:uppercase;color:var(--pager-text);border:1px solid var(--pager);border-radius:var(--radius-pod);padding:10px 14px;margin-top:26px;box-shadow:var(--glow-pager)}
@@ -453,8 +461,8 @@ postmortems/evidencias/events.txt</pre>
 
 <section data-label="29b · Com Argo Events (validado)" class="l-split anim-rise">
 <div class="frame"><header class="hd"><p class="eyebrow">// E SE FOSSE POR EVENTO? · VALIDADO NO EKS EM 26/11</p>
-<h1 class="title">Evento → <span class="amber">Argo Events</span> → agente</h1>
-</header><div class="split wide-r"><div class="col-l"><div class="flow col a-draw"><div class="node reveal" data-step="1"><b>EventSource <code>resource</code></b><span>ConfigMap com label <code>alerta=sre-day</code></span></div><div class="edge reveal" data-step="2"><i></i></div><div class="node reveal" data-step="2"><b>Sensor</b><span>trigger HTTP, sem adaptador</span></div><div class="edge reveal" data-step="3"><i></i></div><div class="node reveal" data-step="3"><b>A2A 1.0</b><span><code>POST :8083/agents/kagent/plantonista</code></span></div><div class="edge reveal" data-step="4"><i></i></div><div class="node reveal" data-step="4"><picture class="mini"><source srcset="assets/agents/plantonista.png" media="(prefers-reduced-motion: reduce)"><img src="assets/agents/plantonista.gif" alt="Vigia"></picture><b>Vigia</b><span>sessão nova, investiga sozinho</span></div></div>
+<h1 class="title with-mark"><img class="argo-mark" src="assets/argo-events/argo-icon-color.svg" alt="Argo"><span>Evento → <span class="amber" style="white-space:nowrap">Argo Events</span> → agente</span></h1>
+</header><div class="split "><div class="col-l"><div class="flow col a-draw"><div class="node reveal" data-step="1"><b>EventSource <code>resource</code></b><span>ConfigMap com label <code>alerta=sre-day</code></span></div><div class="edge reveal" data-step="2"><i></i></div><div class="node reveal" data-step="2"><img class="argo-mark" src="assets/argo-events/argo-icon-color.svg" alt="Argo"><b>Sensor</b><span>trigger HTTP, sem adaptador</span></div><div class="edge reveal" data-step="3"><i></i></div><div class="node reveal" data-step="3"><b>A2A 1.0</b><span><code>POST :8083/agents/kagent/plantonista</code></span></div><div class="edge reveal" data-step="4"><i></i></div><div class="node reveal" data-step="4"><picture class="mini"><source srcset="assets/agents/plantonista.png" media="(prefers-reduced-motion: reduce)"><img src="assets/agents/plantonista.gif" alt="Vigia"></picture><b>Vigia</b><span>sessão nova, investiga sozinho</span></div></div>
 </div><div class="col-r">
 <pre class="snip reveal" data-step="2"># Sensor (trecho) — payload[].dest monta o JSON-RPC
 url: http://kagent-controller.kagent:8083/agents/kagent/plantonista

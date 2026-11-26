@@ -1,13 +1,12 @@
 ---
 layout: split
 label: 29b · Com Argo Events (validado)
-split: wide-r
 ---
-### // E SE FOSSE POR EVENTO? · VALIDADO NO EKS EM 26/11
-# Evento → *Argo Events* → agente
+<p class="eyebrow">// E SE FOSSE POR EVENTO? · VALIDADO NO EKS EM 26/11</p>
+<h1 class="title with-mark"><img class="argo-mark" src="assets/argo-events/argo-icon-color.svg" alt="Argo"><span>Evento → <span class="amber" style="white-space:nowrap">Argo Events</span> → agente</span></h1>
 ::: flow dir=col
 [1] EventSource `resource` | ConfigMap com label `alerta=sre-day`
-[2] Sensor | trigger HTTP, sem adaptador
+[2] @argo Sensor | trigger HTTP, sem adaptador
 [3] A2A 1.0 | `POST :8083/agents/kagent/plantonista`
 [4] @plantonista Vigia | sessão nova, investiga sozinho
 :::
