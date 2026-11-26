@@ -1,6 +1,6 @@
-# Storyboard v1.2 — Cluster Agêntico com kagent (SRE Day Campinas, 2–3/12/2026)
+# Storyboard v1.3 — Cluster Agêntico com kagent (SRE Day Campinas, 2–3/12/2026)
 
-Para revisão do Gabs. Sem arte final. v1.1/v1.2 incorporam as respostas de 25/11 (t1066u, t1067u). Alvo: 40 min. Cada slide: **texto na tela** (curto), *nota do palestrante*, visual e o que acontece ao avançar (→).
+Para revisão do Gabs. Sem arte final. v1.1/v1.2 incorporam as respostas de 25/11 (t1066u, t1067u). v1.3 tira as analogias (t1069u): onde havia uma, fica o marcador `<!-- analogia: Gabs define -->` para o Gabs preencher. Alvo: 40 min. Cada slide: **texto na tela** (curto), *nota do palestrante*, visual e o que acontece ao avançar (→).
 Convenções: `[lê]` roda sozinho ao aparecer · `[escreve]` fica armado, Enter confirma, → pula · `[chat]` conversa A2A com o agente no próprio slide. Tudo roda no Mac via servidor local (127.0.0.1, motor do runbook-ui) e tem modo `--dry` para ensaio.
 Mood board: `art/moodboard/moodboard-v1.png`.
 
@@ -33,9 +33,9 @@ Mood board: `art/moodboard/moodboard-v1.png`.
 - →: 4 passos (uma linha por vez).
 
 **03 · O desafio**
-- Tela: eyebrow `// AGENTES EM PLATAFORMA` · título "Casa de ferreiro, espeto de pau" · "É como vender marmita sem cozinha: cada time improvisa o seu fogareiro."
+- Tela: eyebrow `// AGENTES EM PLATAFORMA` · título "Plataforma sem runtime para os próprios agentes" · "cada time sobe agente do seu jeito: notebook, script, SaaS." <!-- analogia: Gabs define -->
 - Nota: os times de produto já têm agentes; plataforma, que dá runtime pra todo mundo, não tem runtime para os próprios agentes.
-- Visual: três "fogareiros" (notebook, script local, SaaS solto) em linha fina; o terceiro acende amber.
+- Visual: três caixas (notebook, script local, SaaS) em linha fina; a dor atual acende amber.
 - →: 3 passos (uma dor por vez: sem isolamento · segredo no .env · ninguém vê o que o agente fez).
 
 **04 · O que um runtime de agente precisa** (pode fundir com o 03 se o tempo apertar)
@@ -65,13 +65,13 @@ Mood board: `art/moodboard/moodboard-v1.png`.
 ## Bloco 2 · O cluster (≈4 min)
 
 **08 · Cluster bootstrap**
-- Tela: eyebrow `// EKS AUTO MODE` · título "O condomínio" · legenda numerada: 1 terreno (EKS Auto Mode) · 2 portaria (ALB) · 3 placa com o endereço (ExternalDNS, sre-day.gdantas.com.br) · 4 cofre (ESO + SSM) · 5 apartamentos trancados (NodePool gVisor) · 6 câmeras e interfone (Prometheus, Grafana, Alertmanager) · 7 livro de ocorrências (Langfuse) · 8 síndico com a planta (Argo CD).
-- Nota: tudo isso subiu por Terraform + Argo; o terreno é AWS, o resto é git.
-- Visual: isométrico hairline do condomínio, uma peça acesa por passo, legenda à esquerda.
+- Tela: eyebrow `// EKS AUTO MODE` · título "Cluster bootstrap" · legenda numerada: 1 EKS Auto Mode · 2 ALB (ingress) · 3 ExternalDNS (sre-day.gdantas.com.br) · 4 External Secrets + SSM · 5 NodePool gVisor · 6 Prometheus, Grafana, Alertmanager · 7 Langfuse (traces dos agentes) · 8 Argo CD. <!-- analogia: Gabs define -->
+- Nota: Terraform cria a AWS (EKS, IAM/Pod Identity, S3, SSM); todo o resto é Application do Argo lendo este repo.
+- Visual: isométrico hairline do cluster, uma peça acesa por passo, legenda à esquerda.
 - →: 8 passos; no último `[lê]` `kubectl get nodepools,nodes` + pods por namespace.
 
 **09 · GitOps**
-- Tela: título "A planta na prefeitura" · "É como a planta aprovada: obra fora da planta o fiscal manda desfazer." · árvore app-of-apps (raiz → plataforma → kagent → agentes).
+- Tela: título "GitOps: o repo é a fonte da verdade" · "mudança fora do git é drift; o Argo mostra e reverte." <!-- analogia: Gabs define --> · árvore app-of-apps (raiz → plataforma → kagent → agentes).
 - Nota: nada de kubectl apply nos YAMLs; o Argo lê o repo pela deploy key. Agentes ficam em sync manual: o sync é o "apply" do palco.
 - Visual: árvore com sync-waves; camada atual acesa.
 - →: 3 passos (camadas) + `[lê]` lista de Applications com wave/sync/health.
@@ -79,26 +79,26 @@ Mood board: `art/moodboard/moodboard-v1.png`.
 ## Bloco 3 · Conceitos do kagent (≈7 min)
 
 **10 · As peças**
-- Tela: título "A cozinha do restaurante" · mapa: receita → AgentTemplate · cozinheiro escalado → Agent · fogão/gás → ModelConfig · estação de trabalho → Harness · utensílios → tools (RemoteMCPServer) · caderno de técnicas → Skills · comanda entre cozinheiros → A2A · onde quebra: cozinheiro aqui não prova a comida, quem prova é você (HITL).
+- Tela: título "Os recursos do kagent 1.0" · lista: AgentTemplate (prompt, modelo, tools, skills) · Harness (runtime e WorkerPool) · Agent (template + harness → revisão) · ModelConfig (provedor + Secret) · RemoteMCPServer (tools via MCP) · Skills (instruções + arquivos versionados) · A2A (agente chama agente) · HITL (`requireApproval` pausa antes de agir). <!-- analogia: Gabs define -->
 - Nota: AgentTemplate não roda sozinho; o Agent junta template + harness.
-- Visual: mapa "vida real → sistema", uma linha por passo.
+- Visual: diagrama de dependências entre os CRDs (Agent no centro), um recurso aceso por passo.
 - →: 8 passos.
 
 **11 · Onde o agente roda**
-- Tela: título "O quarto com a porta trancada" · controller (operador) · Agent Substrate: worker quente, actor por conversa, sandbox gVisor, suspende quando para, volta em ~150 ms.
+- Tela: título "Onde o agente roda: Agent Substrate" · controller (operador) · Agent Substrate: worker quente, actor por conversa, sandbox gVisor, suspende quando para, volta em ~150 ms. <!-- analogia: Gabs define -->
 - Nota: cada conversa é um sandbox com filesystem e rede próprios; a chave do modelo não entra no sandbox, é injetada no gateway de saída.
 - Visual: isométrico: nó → worker pod → caixinhas (actors) dentro de uma grade (gVisor); uma acesa.
 - →: 4 passos (controller · worker · actor/gVisor · suspend/resume).
 
 **12 · Instalar = sync**
-- Tela: título "O caminhão de mudança" · `helm chart kagent` via Argo → aparecem: substrate-crds, podcert, atelet, substrate, kagent-crds, kagent (controller, ui, tools, postgres).
-- Nota: o chart é o caminhão; os values no git são a lista da mudança.
+- Tela: título "Instalar = sync" · `helm chart kagent` via Argo → aparecem: substrate-crds, podcert, atelet, substrate, kagent-crds, kagent (controller, ui, tools, postgres). <!-- analogia: Gabs define -->
+- Nota: os charts vêm do registry OCI; os values e a ordem (sync-waves) vêm deste repo. Os pré-requisitos imperativos (identidade, CA) rodam uma vez antes, por script.
 - Visual: isométrico das peças "pousando" no cluster uma por vez, conforme o sync.
 - →: `[escreve]` argo sync das apps do kagent · `[lê]` pods de `kagent` e `ate-system` + CRDs.
 
 **13 · A UI**
-- Tela: "O balcão" · iframe da UI do kagent (127.0.0.1:8082).
-- Nota: tour de 30 s: agentes, sessões, tools, agendamentos.
+- Tela: "kagent UI" · iframe da UI (127.0.0.1:8082). <!-- analogia: Gabs define -->
+- Nota: tour de 30 s: agentes, sessões, tools, agendamentos. Quem quiser repetir em casa: kind com Kubernetes 1.37 + `kagent install`; passo a passo e ciclo de teste em `docs/dev-loop-local.md`.
 - Visual: janela grande; no dry, placeholder.
 - →: `[lê]` port-forward da kagent-ui (fica rodando).
 
@@ -111,21 +111,21 @@ Mood board: `art/moodboard/moodboard-v1.png`.
 - →: 3 passos.
 
 **15 · Bugadeiro**
-- Tela: título "O pedreiro com a chave do canteiro" · "cria coisas no cluster: fala com a API do Kubernetes."
+- Tela: título "Bugadeiro: o agente que cria" · "escreve no cluster pela API do Kubernetes; no repo, só por PR." <!-- analogia: Gabs define -->
 - Nota: primeiro agente = criador. Escreve direto no API server (só no namespace `demo`); no repo, só por PR.
 - Visual: sprite grande à esquerda, frase à direita.
 - →: nada roda.
 
 **16 · Anatomia do Bugadeiro**
 - Tela: vista explodida: AgentTemplate (prompt) · ModelConfig (Anthropic) · tools MCP: kagent-tool-server (get/apply/create no k8s) + `github/github-mcp-server` oficial com o token do GitHub App (só toolsets de repo e PR) · skill (`nginx-pagina`, gera o HTML) · RBAC (ServiceAccount, só namespace demo) · Harness.
-- Nota: cada peça é um YAML no repo; mostro o arquivo com a linha acesa. Dois MCPs = duas mãos: uma no cluster, outra no repo.
+- Nota: cada peça é um YAML no repo; mostro o arquivo com a linha acesa. Dois MCP servers, dois escopos: cluster (ServiceAccount) e repo (GitHub App).
 - Visual: arquivo aberto (template.yaml) à direita com highlight por passo; à esquerda o diagrama explodido.
 - →: 7 passos de highlight.
 
-**17 · O crachá do Bugadeiro**
-- Tela: título "Duas chaves, dois cadeados" · esquerda: ServiceAccount + Role → escreve no namespace `demo` · direita: GitHub App `bugadeiro-sre-day` → só este repo: lê código, abre PR; token de 1 h; merge é humano.
-- Nota: é como o crachá do pedreiro: entra no canteiro, mas a planta na prefeitura só muda com assinatura do engenheiro (eu, no merge).
-- Visual: sprite no meio, duas chaves saindo para dois cadeados (cluster, repo); a do repo acende no 2º passo. A chave privada do App vem do SSM via ESO, nunca aparece.
+**17 · Identidade do Bugadeiro**
+- Tela: título "Duas identidades, dois escopos" · esquerda: ServiceAccount + Role → escreve no namespace `demo` · direita: GitHub App `bugadeiro-sre-day` → só este repo: lê código, abre PR; token de 1 h; merge é humano. <!-- analogia: Gabs define -->
+- Nota: no cluster ele age direto, limitado por RBAC; no repo ele só propõe, e o merge exige um humano (branch protection no `main`).
+- Visual: sprite no meio, duas setas para dois alvos (API server, GitHub) com o escopo escrito em cada uma; a do repo acende no 2º passo. A chave privada do App vem do SSM via ESO, nunca aparece.
 - →: 2 passos + `[lê]` permissões do App (`gh api /repos/.../installation`, só nome e permissões).
 
 **18 · Bugadeiro entra no cluster**
@@ -141,27 +141,27 @@ Mood board: `art/moodboard/moodboard-v1.png`.
 - →: `[chat]` mensagem A2A · `[lê]` `kubectl get deploy,cm,svc -n demo` · `[lê]` curl da página (port-forward) mostrando o HTML.
 
 **20 · Vigia**
-- Tela: título "O vigia da madrugada" · "só olha e pergunta antes de mexer (interfone)."
+- Tela: título "Vigia: o agente que investiga" · "lê estado, eventos, logs e métricas; qualquer escrita pede aprovação." <!-- analogia: Gabs define -->
 - Nota: segundo agente = investigação; lê estado, eventos, logs, métricas.
 - Visual: sprite grande, frase.
 - →: nada roda.
 
 **21 · Anatomia do Vigia**
-- Tela: AgentTemplate · ModelConfig (OpenAI) · tools: leitura do k8s, logs, eventos, PromQL, Grafana MCP · escritas com `requireApproval` · skill `alerta-quebrado` (onde procurar erro de regra) · ronda: ScheduledRun a cada 5 min.
+- Tela: AgentTemplate · ModelConfig (OpenAI) · tools: leitura do k8s, logs, eventos, PromQL, Grafana MCP · escritas com `requireApproval` · skill `alerta-quebrado` (onde procurar erro de regra) · Schedule: a cada 5 min.
 - Nota: a diferença dele é o que ele lê: inclusive log do operator.
 - Visual: igual ao 16 (consistência), arquivo com highlight.
 - →: 5 passos de highlight.
 
-**22 · Vigia entra no cluster e ganha a ronda**
-- Tela: sync · primeira pergunta · "ronda a cada 5 min".
-- Nota: a ronda é nativa da 1.0 (Schedules): cron + prompt fixo, cada execução vira uma sessão nova. Fica no banco do kagent, não é CRD, então não passa pelo Argo.
-- Visual: terminal + card da ronda (cron `*/5 * * * *`, America/Sao_Paulo, prompt).
+**22 · Vigia entra no cluster + Schedule**
+- Tela: sync · primeira pergunta · "Schedule a cada 5 min".
+- Nota: o Schedule é nativo da 1.0 (Schedules): cron + prompt fixo, cada execução vira uma sessão nova. Fica no banco do kagent, não é CRD, então não passa pelo Argo.
+- Visual: terminal + card do Schedule (cron `*/5 * * * *`, America/Sao_Paulo, prompt).
 - →: `[escreve]` argo sync agent-vigia · `[lê]` Ready · `[chat]` "Vigia, como está o cluster agora?" · `[escreve]` cria o schedule via gRPC (`ScheduledRunService/CreateScheduledRun`, idempotente por `request_id`).
 
 ## Bloco 5 · O caso: o alerta que ninguém vê (≈9 min)
 
 **23 · Divisor**
-- Tela: "O alarme sem pilha" · "o alerta existe no git, o Argo diz Synced, e ele nunca vai tocar."
+- Tela: "Alerta que não carrega" · "a regra está no git, o Argo diz Synced, e ela nunca vai disparar." <!-- analogia: Gabs define -->
 - Nota: erro que só aparece no log do operator. Ninguém olha lá.
 - Visual: sprite do Vigia pequeno, muito preto.
 
@@ -172,10 +172,10 @@ Mood board: `art/moodboard/moodboard-v1.png`.
 - →: `[escreve]` git push / merge · `[escreve]` argo sync · `[lê]` Application Synced/Healthy (o verde mentiroso).
 
 **25 · O Vigia percebe**
-- Tela: execução da ronda → sessão: "a regra `sre-day-nginx` mudou no último sync e não carregou: o operator rejeitou (log), ela não aparece em /api/v1/rules."
-- Nota: ninguém perguntou nada; foi a ronda. Para não depender do relógio no palco, disparo a ronda na hora (Run / `TriggerScheduledRun`); o próximo horário não muda.
+- Tela: execução do Schedule → sessão: "a regra `sre-day-nginx` mudou no último sync e não carregou: o operator rejeitou (log), ela não aparece em /api/v1/rules."
+- Nota: ninguém perguntou nada; foi o Schedule. Para não depender do relógio no palco, disparo a execução na hora (Run / `TriggerScheduledRun`); o próximo horário não muda.
 - Visual: linha do "Execution history" acendendo → abre a conversa → 3 cards de evidência (log do operator, API de regras, commit).
-- →: `[escreve]` dispara a ronda · `[lê]` estado da execução até SUCCEEDED · mostra a sessão · `[lê]` log do operator filtrado · `[lê]` regras carregadas no Prometheus.
+- →: `[escreve]` dispara o Schedule · `[lê]` estado da execução até SUCCEEDED · mostra a sessão · `[lê]` log do operator filtrado · `[lê]` regras carregadas no Prometheus.
 
 **26 · Corrige no repo, não no chart**
 - Tela: eu → Vigia: "pede pro Bugadeiro corrigir no repo." Vigia → Bugadeiro (A2A). Bugadeiro: link do PR, autor `bugadeiro-sre-day[bot]`.
@@ -190,19 +190,19 @@ Mood board: `art/moodboard/moodboard-v1.png`.
 ## Bloco 6 · Fechando o ciclo (≈4 min)
 
 **28 · Postmortem**
-- Tela: "o livro de ocorrências" · `postmortems/2026-12-0X-alerta-sem-pilha.md` + `postmortems/evidencias/…` · linha do tempo, causa, evidências, ação.
+- Tela: "Postmortem" · `postmortems/2026-12-0X-promql-invalida.md` + `postmortems/evidencias/…` · linha do tempo, causa, evidências, ação. <!-- analogia: Gabs define -->
 - Nota: Jerônimo escreve a partir das sessões e evidências; Bugadeiro (o único com o App) abre o PR; eu clico merge no GitHub; vira página no mkdocs local (`mkdocs serve`, sem Pages).
 - Visual: documento renderizado no mkdocs à direita, preenchido seção a seção; miniaturas das evidências.
 - →: `[chat]` Jerônimo escreve e pede o PR ao Bugadeiro · `[lê]` `gh pr view` (arquivos) · (pausa: merge clicado no GitHub) · `[lê]` `git pull` + página no `mkdocs serve` (127.0.0.1:8000).
 
-**29 · A ronda, de perto**
-- Tela: "como o agente fica de ouvido" · Schedule: cron de 5 campos + fuso + prompt fixo → nova sessão a cada execução · histórico com estado (PENDING → RUNNING → SUCCEEDED/FAILED/TIMED_OUT) · horário perdido é pulado, não acumula.
-- Nota: é polling, não evento; para reagir a evento existem Alertmanager → webhook e o khook (projeto à parte), fora do escopo hoje. Atenção: com `auth.mode: insecure` (padrão) qualquer um que alcance a API mexe na ronda.
-- Visual: relógio ligado ao Vigia; tabela de execuções.
-- →: 2 passos + `[lê]` lista de execuções da ronda.
+**29 · Schedules, de perto**
+- Tela: "como o agente é acionado" · Schedule: cron de 5 campos + fuso + prompt fixo → nova sessão a cada execução · histórico com estado (PENDING → RUNNING → SUCCEEDED/FAILED/TIMED_OUT) · horário perdido é pulado, não acumula.
+- Nota: é polling, não evento; para reagir a evento existem Alertmanager → webhook e o khook (projeto à parte), fora do escopo hoje. Atenção: com `auth.mode: insecure` (padrão) qualquer um que alcance a API mexe no Schedule.
+- Visual: cron → Vigia → sessão; tabela de execuções.
+- →: 2 passos + `[lê]` lista de execuções do Schedule.
 
 **30 · Próximos passos e obrigado**
-- Tela: Helmiro ajusta o prompt do Bugadeiro (a "bronca") · Grafos · Forasteiro (A2A externo) · gdantas.com.br · repo (QR).
+- Tela: Helmiro ajusta o prompt do Bugadeiro (a "bronca") · Grafos · Forasteiro (A2A externo) · gdantas.com.br · repo (QR) · "rodar local: docs/dev-loop-local.md".
 - Visual: os 6 sprites lado a lado.
 
 ---

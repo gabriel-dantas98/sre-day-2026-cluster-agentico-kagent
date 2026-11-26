@@ -26,10 +26,10 @@ for name,c in [('#09080d bg',BG),('#111018 bg-2',BG2),('#18161f bg-3',BG3),('#f4
     d.text((x,y+122),name,font=mono(17),fill=AMB if c==AMB else DIM2); x+=w+16
 y=440
 d.text((M,y),'Martian Mono wide 500 · títulos',font=mono(18),fill=DIM2)
-d.text((M,y+30),'O condomínio',font=mono(72,112,500),fill=FG)
-d.text((M+760,y),'Martian Mono condensed 300 · a analogia',font=mono(18),fill=DIM2)
-d.text((M+760,y+40),'É como a ',font=mono(38,75,300),fill=FG)
-d.text((M+760+d.textlength('É como a ',font=mono(38,75,300)),y+40),'planta na prefeitura',font=mono(38,75,500),fill=AMB)
+d.text((M,y+30),'Cluster bootstrap',font=mono(72,112,500),fill=FG)
+d.text((M+760,y),'Martian Mono condensed 300 · destaque',font=mono(18),fill=DIM2)
+d.text((M+760,y+40),'Agent = ',font=mono(38,75,300),fill=FG)
+d.text((M+760+d.textlength('Agent = ',font=mono(38,75,300)),y+40),'Harness + AgentTemplate',font=mono(38,75,500),fill=AMB)
 d.text((M+1600,y),'IBM Plex Sans · corpo',font=mono(18),fill=DIM2)
 d.text((M+1600,y+40),'O Argo lê o repo e\nsincroniza o cluster.',font=plex(32),fill=DIM)
 y0=620; d.text((M,y0),'// WIREFRAMES (low-fi)',font=mono(22),fill=DIM2)
@@ -43,7 +43,7 @@ def bar(x,y,w,h=10,c=DIM2): d.rectangle((x,y,x+w,y+h),fill=c)
 A=R+'/art/codex-tests/'
 def spr(n,k=1.0):
     s=Image.open(A+n+'.png').convert('RGBA'); return s.resize((int(s.width*k),int(s.height*k)),Image.NEAREST)
-x,y=frame(0,'A · conceito: título-analogia + figura iso')
+x,y=frame(0,'A · conceito: título + figura iso')
 bar(x+28,y+28,90,6); bar(x+28,y+50,300,24,FG); bar(x+28,y+84,240,24,FG); bar(x+28,y+130,260,8,DIM); bar(x+28,y+146,200,8,DIM)
 for i in range(4): bar(x+28,y+186+i*24,90,6,DIM2); bar(x+134,y+186+i*24,130,6,DIM)
 cx,cy=x+520,y+150

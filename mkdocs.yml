@@ -14,6 +14,7 @@ markdown_extensions:
   - admonition
 nav:
   - Início: index.md
+  - Desenvolvimento local: dev-loop-local.md
   - Postmortems:
       - postmortems/index.md
       - Modelo: postmortems/_modelo.md
