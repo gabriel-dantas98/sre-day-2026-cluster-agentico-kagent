@@ -190,6 +190,7 @@ pre.snip{font-family:var(--font-mono);font-size:18px;line-height:1.55;background
 }
 body.still *,body.still *::before,body.still *::after{animation:none!important;transition:none!important}
 body.still .l-cover .rule{width:420px}
+body.remote .runs,body.remote .run{display:none!important}
 </style>
 </head>
 <body>
@@ -234,9 +235,12 @@ body.still .l-cover .rule{width:420px}
   if (q.has('live')) document.querySelector('deck-stage').addEventListener('slidechange', (e) => {
     (e.detail && e.detail.slide || document).querySelectorAll('iframe[data-src]').forEach(f => { if (f.src === 'about:blank') { f.src = f.dataset.src; f.closest('.uiwin').classList.add('live'); } });
   });
-  // hook do Mac: dispara uma célula do runbook-ui (node runbook-ui/server.mjs, 127.0.0.1:4747)
+  // hook do Mac: só no localhost. fora disso o botão some e o POST não dispara.
+  const local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+  if (!local) document.body.classList.add('remote');
   document.addEventListener('click', async (ev) => {
     const b = ev.target.closest('.run'); if (!b) return; ev.stopPropagation();
+    if (!local) return;
     b.classList.remove('ok', 'err');
     try { await fetch(`http://127.0.0.1:4747/api/cells/${encodeURIComponent(b.dataset.cell)}/run`, { method: 'POST', mode: 'no-cors' }); b.classList.add('ok'); }
     catch (e) { b.classList.add('err'); }

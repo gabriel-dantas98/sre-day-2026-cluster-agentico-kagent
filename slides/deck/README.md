@@ -74,6 +74,7 @@ Regerar: `python3 slides/deck/tools/make_agent_gifs.py` (só Pillow).
 ## Hook com o Mac
 
 `run:` no frontmatter (ou `!run <id>` no corpo) desenha um botão ▶ que faz `POST http://127.0.0.1:4747/api/cells/<id>/run` no runbook-ui (`node runbook-ui/server.mjs`). O pedido é `no-cors`: a saída aparece no runbook-ui, não no slide. Células `danger` continuam pedindo confirmação no runbook-ui. Sem o runbook-ui rodando, o botão não faz nada.
+O botão ▶ do runbook-ui só aparece em `localhost`/`127.0.0.1`; no site publicado ele fica oculto e inerte.
 
 ## PNGs
 
