@@ -87,7 +87,7 @@ Fontes: [Your first agent](https://kagent.dev/docs/kagent/latest/get-started/you
 
 ```bash
 kagent agent get my-first-agent
-export SESSION_ID=$(kagent agent session create --agent my-first-agent -o json | jq -r '.session.id')
+export SESSION_ID=$(kagent agent session create --agent my-first-agent -o json | jq -r '.session.id')   # validado no EKS: o JSON traz .session.id e .session.preparedRevision
 kagent agent invoke --session $SESSION_ID --task "What is 2+2?"
 kagent agent session list -o json \
   | jq -r '.sessions[] | select(.agent.name == "my-first-agent") | .id' \
@@ -111,7 +111,19 @@ grpcurl -plaintext -H 'A2A-Version: 1.0' -d '{"tenant":"kagent/my-first-agent"}'
   localhost:8083 lf.a2a.v1.A2AService/GetExtendedAgentCard
 ```
 
-(O corpo exato do `SendMessage` está no exemplo da doc; não copiei aqui para não fixar um formato que não testei.)
+Chamada `SendMessage` testada no EKS real (25/11/2026), com port-forward `kubectl -n kagent port-forward svc/kagent-controller 8083:8083`:
+
+```bash
+curl -s -X POST http://localhost:8083/agents/kagent/plantonista \
+  -H 'A2A-Version: 1.0' -H 'Content-Type: application/json' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"SendMessage","params":{"message":{"messageId":"m1","role":"ROLE_USER","parts":[{"text":"Diga oi em uma palavra."}]}}}'
+# -> {"jsonrpc":"2.0","id":1,"result":{"task":{"id":"...","artifacts":[{"parts":[{"text":"Oi!"}]}],"contextId":"...","history":[...]}}}
+```
+
+- A resposta do agente vem em `result.task.artifacts[].parts[].text`; `role` é `ROLE_USER` (enum do 1.0, não `user`).
+- **Sem o header** o erro é `-32009 VERSION_NOT_SUPPORTED: requested "0.3", served "1.0"`.
+- O agent card lista `supportedInterfaces` com JSON-RPC em `.../agents/kagent/<nome>` e gRPC na raiz com `tenant: kagent/<nome>`; as URLs são do DNS interno do cluster, então de fora use o port-forward.
+- **Cuidado ao sondar o caminho antigo:** `GET /api/a2a/kagent/<nome>/.well-known/agent.json` responde **HTTP 200 com corpo vazio**. Não é um agente vivo; o caminho 0.x continua morto. Cheque o corpo, não só o status.
 
 ### 3.3 Agents como MCP
 
@@ -134,12 +146,55 @@ Fonte: [CONTRIBUTING.md › Testing](https://github.com/kagent-dev/kagent/blob/m
 - **Sem chave paga:** [Ollama](https://kagent.dev/docs/kagent/latest/setup/model-providers/ollama/) no cluster ou na máquina.
 - As chaves ficam em Secret (`kagent-openai` etc.); nunca no repo. Rotação: [Operational considerations](https://kagent.dev/docs/kagent/latest/operations/operational-considerations/#rotate-the-model-provider-api-key).
 
-## 5. O que foi validado no box (25/11/2026)
+## 5. O que foi validado
+
+### 5.1 Num cluster real (EKS Auto Mode 1.37, kagent 1.0.1, 25/11/2026)
+
+Tudo abaixo foi executado contra o cluster `sre-day-kagent`, com `kagent` CLI 1.0.1 e port-forward do controller em `localhost:8083`.
+
+**Instalação (diferenças em relação ao caminho kind):**
+
+- `kagent install` exige `OPENAI_API_KEY` no ambiente mesmo quando o Secret `kagent-openai` já existe (ESO). Sem ela: `OPENAI_API_KEY is not set`. Lemos a chave do SSM para a variável só dentro do processo, sem imprimir.
+- Na segunda tentativa o CLI instalou CRDs, podcert, atelet e substrate, mas saiu com `failed to run helm (output omitted because it may contain credentials)` no passo do chart `kagent` (o Postgres de dev ainda estava montando `postgres-ca`: `combination of signerName and labelSelector matched zero ClusterTrustBundles`, que se resolve sozinho). Terminamos com o próprio chart: `helm upgrade --install kagent oci://ghcr.io/kagent-dev/kagent/helm/kagent --version 1.0.1 -n kagent --wait -f values/kagent.yaml` (é o fallback de `scripts/install-kagent.sh`). Funcionou.
+- No Auto Mode o worker gVisor fica `Pending` ("didn't match Pod's node affinity/selector") até existir o NodePool `sre-day` com `user.max_user_namespaces=65536`. O NodeClass dele **tem que copiar role, subnets e security group do NodeClass `default` do cluster atual** (mudam a cada recriação, e `spec.role` é imutável). `scripts/enable-userns.sh` agora lê isso do cluster em vez de IDs fixos.
+- Um `Harness` precisa estar `Ready` e o `kagent-default` WorkerPool com 1 réplica pronta antes dos Agents ficarem `Ready`. `pin-harness-image.sh` sem `SRC_HARNESS` pega o primeiro Harness (`claude-default`), que não tem imagem; use `SRC_HARNESS=kagent-default`.
+
+**Loop de edição (Agent/AgentTemplate), testado com o template do `bug-developer`:**
+
+| Passo | Resultado observado |
+| --- | --- |
+| `kagent agent session create --agent bug-developer` (sessão A) | `preparedRevision` = `ef09018a…`; `kagent agent invoke` respondeu normalmente |
+| `kubectl apply` do **AgentTemplate** com prompt alterado ("comece toda resposta com REV2") | `status.desiredRevision` mudou para `fdb7880a…`; em menos de 10 s `latestSuccessfulRevision` igualou, `Ready=True`. A `generation` do **Agent** não mudou (a mudança foi no template, e o Agent a absorve) |
+| Invoke na sessão A (antiga) | resposta **sem** `REV2` (continua na revisão antiga) |
+| Sessão B criada depois | `preparedRevision` = `fdb7880a…`; resposta começou com `REV2` |
+| `kubectl apply` com `modelConfig` inexistente | Agent `Ready=False`, `ResolvedRefs=False` ("resolve ModelConfig … not found"), `desiredRevision` vazio, **`latestSuccessfulRevision` preservado**; uma sessão nova criada nesse intervalo ainda veio com `preparedRevision=fdb7880a…` (última boa) |
+| Re-apply do YAML original | `Ready=True` de novo em ~20 s |
+
+Ou seja: o controle certo para ver a revisão é `kubectl get agent X -o jsonpath='{.status.desiredRevision} {.status.latestSuccessfulRevision}'`, e `session.preparedRevision` mostra com qual revisão cada sessão nasceu.
+
+**Teste/A2A:** `kagent agent invoke` respondeu no `bug-developer` (Anthropic) e o `SendMessage` da seção 3.2 respondeu no `plantonista` (OpenAI). As tools do `kagent-tool-server` funcionaram (o `bug-developer` listou os namespaces do cluster).
+
+**Não resolvido:** o `RemoteMCPServer` `grafana-mcp` ficou `Accepted=False` (`calling "initialize": sending "initialize": Forbidden`) apesar do pod `grafana-mcp` estar `Running`, e o `sao-jeronimo-runbooks` fica `Accepted=False` porque a imagem `sao-jeronimo-rag:demo` ainda não foi construída. Os Agents `sre-observability`, `sre` e `sao-jeronimo` ficam `Ready`, mas sem essas tools.
+
+### 5.2 No box, com kind (tentativa anterior, 25/11/2026)
 
 - **Funcionou:** Docker 26 + kind v0.33 + `kindest/node:v1.37.0`; CLI `kagent` 1.0.1 instalado pelo `get-kagent`; `kagent install` começou (CRDs, CA, controller de PodCertificate).
-- **Travou:** os nós do kind **não têm saída de rede** no box (o egress do box é um túnel só para processos do host; DNS e TCP de dentro do container falham). Carreguei a imagem do PodCertificate com `kind load` e ele subiu, mas o PostgreSQL de dev é fixado por digest (`postgres:18-alpine@sha256:…`) e `kind load` não preserva o digest do registry; o install abortou em `failed to wait for bundled PostgreSQL`.
-- **Não validado:** invoke de agente. Ambiente removido (cluster kind apagado, imagens podadas, dockerd parado).
-- **Para fechar a validação:** rodar no Mac (Docker Desktop tem rede normal) ou, no box, subir dois registries pull-through (docker.io e ghcr.io) em `--network host` e configurar `containerdConfigPatches` do kind com esses mirrors.
+- **Travou:** os nós do kind **não têm saída de rede** no box (o egress do box é um túnel só para processos do host). O PostgreSQL de dev é fixado por digest e `kind load` não preserva o digest; o install abortou em `failed to wait for bundled PostgreSQL`. Por isso o loop foi validado no EKS (5.1), e no Mac com Docker Desktop (rede normal) o caminho kind deve funcionar.
+
+### 5.3 PromQL inválido com `admissionWebhooks` desligado (premissa do slide 25)
+
+kube-prometheus-stack 93.10.0 (operator v0.95.2) com `prometheusOperator.admissionWebhooks.enabled: false`. **Também é preciso `prometheusOperator.tls.enabled: false`**; sem isso o chart falha no render (`tls.enabled is true, but neither the certgen job … nor cert-manager … is enabled`). Não existe `ValidatingWebhookConfiguration` de Prometheus no cluster. Um `PrometheusRule` com `expr: sum(rate(http_requests_total[5m]) by (job) >` (parêntese mal posicionado e comparação sem lado direito) no namespace `demo`:
+
+- `kubectl apply` **aceita** (o CRD não valida PromQL): `prometheusrule.monitoring.coreos.com/test-invalid-promql created`.
+- O operator descarta a regra e só registra:
+
+```text
+ts=2026-11-26T02:28:48.709Z level=info caller=/workspace/pkg/operator/rules.go:147 msg="invalid rule" component=prometheus-controller key=observability/kube-prometheus-stack-prometheus prometheusrule=test-invalid-promql prometheusrule-namespace=demo err="5:11: group \"test-invalid\", rule 1, \"BrokenAlert\": could not parse expression: 1:35: parse error: unexpected <by> in aggregation"
+ts=2026-11-26T02:28:48.711Z level=warn caller=/workspace/pkg/operator/rules.go:282 msg="skipping prometheusrule" component=prometheus-controller key=observability/kube-prometheus-stack-prometheus error="invalid rule" prometheusrule=test-invalid-promql namespace=demo
+```
+
+- **Detalhe que o slide deve levar em conta:** o operator também grava um **Event `Warning` `InvalidConfiguration`** no namespace da regra (`PrometheusRule test-invalid-promql was rejected due to invalid configuration: invalid rule`), visível com `kubectl -n demo get events`. O objeto `PrometheusRule` continua existindo, sem `status` de erro. O `Prometheus` segue `Reconciled=True`.
+- Ou seja, o erro não fica só no log: aparece nos logs do operator **e** em um Event. Quem só olha `kubectl get prometheusrule` ou o Alertmanager não vê nada. A regra de teste e o namespace foram removidos depois.
 
 ## Fontes
 
