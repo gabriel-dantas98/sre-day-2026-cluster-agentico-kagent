@@ -1,6 +1,6 @@
 # Deck · Cluster Agêntico com kagent (SRE Day Campinas 2026)
 
-Deck completo da talk (40 min, 31 slides) no visual gdantas · Operator (dark, âmbar `#dea627`, Martian Mono + IBM Plex Sans).
+Deck completo da talk (40 min, 36 slides) no visual gdantas · Operator (dark, âmbar `#dea627`, Martian Mono + IBM Plex Sans).
 **O conteúdo mora em markdown**: `slides/NN-nome.md`, um arquivo por slide. O `index.html` é gerado; não edite ele.
 
 ## Editar e rodar

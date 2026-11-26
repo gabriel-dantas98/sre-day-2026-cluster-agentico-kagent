@@ -5,16 +5,17 @@ anim: rise
 ---
 ### // QUEM MAIS FAZ ISSO
 # Runtimes de agente, *nov/2026*
-| | onde roda | CRD / GitOps | MCP | A2A | self-host | licença |
-|---|---|---|---|---|---|---|
-| LangSmith Agent Server | LangChain cloud / k8s | não | sim | sim | só Enterprise | comercial |
-| Gemini Enterprise + ADK | Google Cloud | não | sim | sim | não | comercial |
-| Bedrock AgentCore | AWS | não | sim | sim | não | comercial |
-| Microsoft Foundry Agent Service | Azure | não | sim | 1.0 | não | comercial |
-| Claude Managed Agents | Anthropic | não | sim | não | não | comercial |
-| Kubiya | runners em k8s | parcial | sim | não | runners | comercial |
-| kagent | o seu cluster | sim, CRDs | sim | 1.0 | sim | Apache 2.0 |
-<p class="src">fontes: docs de cada vendor, consultadas em 25/11/2026 · lista completa em storyboard.md</p>
+| | CRD / GitOps | self-host | licença |
+|---|---|---|---|
+| LangSmith Agent Server | não | só Enterprise | comercial |
+| Gemini Enterprise + ADK | não | não | comercial |
+| Bedrock AgentCore | não | não | comercial |
+| Microsoft Foundry Agent Service | não | não | comercial |
+| Claude Managed Agents | não | não | comercial |
+| Kubiya | parcial | runners | comercial |
+| kagent | sim, CRDs | sim | Apache 2.0 |
+<p class="src">fontes: docs de cada vendor, 25/11/2026 · colunas MCP / A2A / onde roda no storyboard</p>
 ???
 Só o kagent mora no meu cluster como CRD e é Apache 2.0; LangSmith self-host existe mas é Enterprise.
+Onde roda, MCP e A2A de cada vendor estão no storyboard e em kagent-tabela-vendors.md — tirei do telão pra o argumento caber com contraste.
 Conferir a tabela com kagent-tabela-vendors.md antes da talk.

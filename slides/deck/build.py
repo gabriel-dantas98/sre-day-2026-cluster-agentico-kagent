@@ -302,25 +302,44 @@ class Slide:
         return f'<div class="bigs {opts.get("size", "")}">' + "".join(items) + "</div>"
 
     # ::: code -> arquivo real do repo (file=, lines=a-b); hl do frontmatter acende por passo
+    def blk_compare(self, opts, buf):
+        rows = []
+        for b in buf:
+            raw = b.strip()
+            if raw.startswith("! "):
+                rows.append(f'<div class="row bad reveal" data-step="{self.nxt()}"><span class="mark">✗</span><code>{esc(raw[2:])}</code></div>')
+            elif raw.startswith("+ "):
+                rows.append(f'<div class="row good reveal" data-step="{self.nxt()}"><span class="mark">✓</span><code>{esc(raw[2:])}</code></div>')
+            else:
+                rows.append(f'<div class="row reveal" data-step="{self.nxt()}"><code>{esc(raw)}</code></div>')
+        return '<div class="compare">' + "".join(rows) + "</div>"
+
     def blk_code(self, opts, buf):
         f = opts.get("file") or self.meta.get("file")
-        a, b = (opts.get("lines") or self.meta.get("lines") or "1-40").split("-")
         src = (REPO / f).read_text(encoding="utf-8").splitlines()
-        a, b = int(a), min(int(b), len(src))
-        rows = []
-        for n in range(a, b + 1):
-            line = src[n - 1]
-            steps = [k + 1 for k, (x, y) in enumerate(self.hl) if x <= n <= y]
-            m = re.match(r"^(\s*)(#.*)$", line)
-            if m:
-                body = f'{m.group(1)}<span class="c">{esc(m.group(2))}</span>'
-            else:
-                mm = re.match(r"^(\s*-?\s*)([\w.\-/]+:)(.*)$", line)
-                body = (f'{esc(mm.group(1))}<span class="k">{esc(mm.group(2))}</span><span class="v">{esc(mm.group(3))}</span>'
-                        if mm else f'<span class="v">{esc(line)}</span>')
-            hl = f' data-hl="{" ".join(map(str, steps))}"' if steps else ""
-            rows.append(f'<span class="ln"{hl}><i>{n}</i>{body}</span>')
-        return (f'<div class="file"><div class="fname">{esc(f)}<span>linhas {a}–{b}</span></div>'
+        ranges = []
+        for part in (opts.get("lines") or self.meta.get("lines") or "1-40").split(","):
+            a, _, b = part.strip().partition("-")
+            ranges.append((int(a), min(int(b or a), len(src))))
+        rows, shown = [], []
+        for i, (a, b) in enumerate(ranges):
+            if i and a > ranges[i - 1][1] + 1:
+                rows.append('<span class="ln gap"><i>…</i></span>')
+            for n in range(a, b + 1):
+                line = src[n - 1]
+                shown.append(n)
+                steps = [k + 1 for k, (x, y) in enumerate(self.hl) if x <= n <= y]
+                m = re.match(r"^(\s*)(#.*)$", line)
+                if m:
+                    body = f'{m.group(1)}<span class="c">{esc(m.group(2))}</span>'
+                else:
+                    mm = re.match(r"^(\s*-?\s*)([\w.\-/]+:)(.*)$", line)
+                    body = (f'{esc(mm.group(1))}<span class="k">{esc(mm.group(2))}</span><span class="v">{esc(mm.group(3))}</span>'
+                            if mm else f'<span class="v">{esc(line)}</span>')
+                hl = f' data-hl="{" ".join(map(str, steps))}"' if steps else ""
+                rows.append(f'<span class="ln"{hl}><i>{n}</i>{body}</span>')
+        span = ", ".join(f"{a}–{b}" if a != b else str(a) for a, b in ranges)
+        return (f'<div class="file"><div class="fname">{esc(f)}<span>linhas {span}</span></div>'
                 f'<pre class="code">{"".join(rows)}</pre></div>')
 
     def render(self, idx, total):
@@ -336,14 +355,14 @@ class Slide:
             body = (f'<header class="hd">{"".join(head)}</header>' if head else "") + \
                 f'<div class="split {ratio}"><div class="col-l">{l}</div><div class="col-r">{r}</div></div>'
         label = self.meta.get("label") or self.path.stem
-        num = re.match(r"^(\d+[a-z]?)", self.path.stem)
-        num = num.group(1) if num else str(idx + 1)
         tag = '<span class="analogia" title="analogia: Gabs define">analogia · gabs define</span>' if self.analogia else ""
-        foot = "" if lay in ("cover", "section") else f'<div class="foot"><span>gd · <b>sre day 2026</b></span><span>{num} / {total}</span></div>'
+        foot = f'<div class="foot"><span>gd · <b>sre day 2026</b></span><span>{idx + 1} / {total}</span></div>'
         runs = "".join(self.run_btn(c.strip()) for c in self.meta.get("run", "").split(",") if c.strip())
         runs = f'<div class="runs">{runs}</div>' if runs else ""
+        ag = self.meta.get("agent")
+        bot = f'<aside class="speaker-bot">{agent_img(ag, "corner")}</aside>' if ag else ""
         return (f'<section data-label="{esc(label)}" class="l-{lay} anim-{self.anim}">\n'
-                f'<div class="frame">{body}</div>{tag}{runs}{foot}\n</section>')
+                f'<div class="frame">{body}{bot}</div>{tag}{runs}{foot}\n</section>')
 
 
 def build():

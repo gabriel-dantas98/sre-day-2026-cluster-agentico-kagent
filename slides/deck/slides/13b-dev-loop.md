@@ -1,7 +1,7 @@
 ---
 layout: split
 label: 13b · Ciclo de dev (validado no EKS)
-split: wide-r
+split: wide-l
 ---
 ### // DEV LOOP · VALIDADO EM 25/11
 # Mudou o prompt, *nova revisão*
@@ -12,18 +12,12 @@ split: wide-r
 [4] ref quebrada | `Ready=False` · fica a última revisão boa
 :::
 +++
-```term title=kagent_cli step=2
-$ kubectl get agent bug-developer -o jsonpath='{.status.desiredRevision} {.status.latestSuccessfulRevision}'
-fdb7880a… fdb7880a…
-```
-```term title=sessões step=3
-$ kagent agent session create --agent bug-developer -o json | jq .session.preparedRevision
-"fdb7880a…"      # sessão A (aberta antes) segue em ef09018a…
-```
-```term title=modelConfig_inexistente step=4
-! Ready=False · ResolvedRefs=False: resolve ModelConfig … not found
-+ latestSuccessfulRevision preservado: fdb7880a…
+```term title=no_cluster step=2
++ desiredRevision = latestSuccessfulRevision
++ sessão nova pega; a antiga permanece
+! Ready=False · última revisão boa preservada
 ```
 ???
 Tudo executado no sre-day-kagent com kagent CLI 1.0.1 (docs/dev-loop-local.md §5.1).
 A Agent.generation não muda quando só o template muda: o Agent absorve. Sessão já aberta continua com o prompt antigo.
+Comandos: `kubectl get agent bug-developer -o jsonpath='{.status.desiredRevision} {.status.latestSuccessfulRevision}'` e `kagent agent session create --agent bug-developer`.
