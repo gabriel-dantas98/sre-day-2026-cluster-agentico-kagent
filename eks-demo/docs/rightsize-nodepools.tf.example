@@ -1,0 +1,65 @@
+# PROPOSTA — NÃO APLICAR.
+# Rascunho para enxugar o demo: 2× m5a.large (geral) + 1× m5a.large (gVisor),
+# no lugar de 4× c6a.large + 1× m5a.large. Economia estimada ~US$ 0,15/h
+# (us-east-1 On-Demand, nov/2026). Ver docs/onde-esta-cada-coisa.md.
+#
+# Este arquivo é só documentação (.tf.example). Não é lido pelo Terraform.
+# Se um dia for pra valer: copiar o trecho do NodePool para um .tf novo,
+# ajustar os pedidos do Langfuse em values/langfuse.yaml.tftpl, e só então
+# pedir o OK do Gabs para um apply. Não faça drain/taint à mão sem esse OK.
+
+# --- 1) Pedidos do Langfuse (values/langfuse.yaml.tftpl) ---
+#   langfuse.web.resources.requests.cpu: "1"  ->  250m
+#   (o pod ClickHouse do operator hoje pede 1 CPU; baixar para 250m no
+#   CR correspondente, se o chart deixar.)
+# Isso tira ~1,5 CPU de request e cabe em 3× 1780m alocáveis.
+
+# --- 2) NodePool nosso no lugar de empilhar c6a.large no general-purpose ---
+# O pool gerenciado "general-purpose" do EKS Auto Mode não aceita pin de
+# instance type neste módulo (terraform-aws-modules/eks 21.30.2). Criar um
+# pool nosso, com o NodeClass default do cluster (não patchar o default).
+
+# resource "kubernetes_manifest" "nodepool_demo" {
+#   manifest = {
+#     apiVersion = "karpenter.sh/v1"
+#     kind       = "NodePool"
+#     metadata = {
+#       name = "demo"
+#       labels = { "app.kubernetes.io/part-of" = "sre-day-2026" }
+#     }
+#     spec = {
+#       limits = { cpu = "4", memory = "16Gi" } # no máximo 2× m5a.large
+#       disruption = {
+#         consolidationPolicy = "WhenEmpty"
+#         consolidateAfter    = "30s"
+#         budgets             = [{ nodes = "10%" }]
+#       }
+#       template = {
+#         spec = {
+#           nodeClassRef = {
+#             group = "eks.amazonaws.com"
+#             kind  = "NodeClass"
+#             name  = "default"
+#           }
+#           expireAfter             = "336h"
+#           terminationGracePeriod = "15m"
+#           requirements = [
+#             { key = "karpenter.sh/capacity-type",           operator = "In", values = ["on-demand"] },
+#             { key = "eks.amazonaws.com/instance-family",    operator = "In", values = ["m5a"] },
+#             { key = "eks.amazonaws.com/instance-size",      operator = "In", values = ["large"] },
+#             { key = "kubernetes.io/arch",                   operator = "In", values = ["amd64"] },
+#             { key = "kubernetes.io/os",                     operator = "In", values = ["linux"] },
+#           ]
+#         }
+#       }
+#     }
+#   }
+# }
+
+# O NodePool sre-day (gVisor) permanece como está em
+# manifests/nodeclass-userns.yaml — 1× m5a.large. Não mexer no apply desta proposta
+# além do pool geral.
+#
+# Depois que os pods gerais estiverem no pool "demo", o general-purpose
+# gerenciado deve ficar vazio e o Auto Mode consegue devolver os c6a.large
+# (consolidation WhenEmpty). Não faça isso sem o OK do Gabs.

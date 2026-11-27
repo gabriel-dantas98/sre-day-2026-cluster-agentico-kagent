@@ -4,6 +4,7 @@ Site local da talk. Aqui ficam os postmortems que os agentes escrevem durante a 
 o Jerônimo escreve, o Bugadeiro abre o PR em `postmortems/` e o merge é humano.
 
 - [Postmortems](postmortems/index.md)
+- [Onde está cada coisa](onde-esta-cada-coisa.md) (mapa do repo + port-forward)
 
 Rodar localmente:
 
