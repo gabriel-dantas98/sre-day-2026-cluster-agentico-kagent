@@ -33,7 +33,7 @@ O `EKS_DIR` precisa ter os scripts e manifests da versão atual do repo (`instal
 - **histórico + replay**: cada execução vira `.runs/<id>.jsonl`. O seletor de histórico abre uma execução antiga, `↺ replay` toca com os tempos originais (4x), e o seletor de **sessão** no topo carrega todas as células de uma rodada de "rodar tudo".
 - a coluna da esquerda é o ClusterGrid do runbook: um quadradinho por célula (verde ok, rosa falhou, âmbar rodando).
 - **células perigosas**: `danger: apply` pede um clique em "confirmar e rodar"; `danger: destroy` só libera depois de digitar `destroy`. O servidor recusa a chamada sem a confirmação, não é só a UI.
-- **chat A2A** (seção 7): escolha um agente, mande a mensagem; o servidor faz `message/send` (JSON-RPC) no gateway do controller via port-forward e mostra o texto, com o JSON bruto recolhido.
+- **chat A2A** (seção 7): escolha um agente, mande a mensagem; o servidor faz `SendMessage` (JSON-RPC, A2A 1.0) no gateway do controller via port-forward e mostra o texto, com o JSON bruto recolhido.
 
 ## Editar o runbook
 

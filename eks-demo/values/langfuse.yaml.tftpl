@@ -16,10 +16,11 @@ langfuse:
   # Requests are required on EKS Auto Mode: empty resources make web/worker
   # BestEffort and they get packed onto the first small node, where liveness
   # probes time out during Next.js + ClickHouse init and the pod crash-loops.
+  # CPU request kept low (250m) on purpose: 2x m5a.large are all we run.
   web:
     resources:
       requests:
-        cpu: "1"
+        cpu: 250m
         memory: 1536Mi
       limits:
         memory: 2Gi
@@ -73,6 +74,21 @@ clickhouse:
   cluster:
     enabled: true
     replicas: 1
+    # Chart default asks 1 CPU; the demo load is tiny (right-size, t1100u).
+    resources:
+      requests:
+        cpu: 250m
+        memory: 2Gi
+      limits:
+        memory: 4Gi
+  keeper:
+    # 3 replicas x 250m by default; keeper is idle at demo scale.
+    resources:
+      requests:
+        cpu: 100m
+        memory: 256Mi
+      limits:
+        memory: 1Gi
 
 s3:
   deploy: false

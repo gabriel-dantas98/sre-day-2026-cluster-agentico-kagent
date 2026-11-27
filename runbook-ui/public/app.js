@@ -291,7 +291,7 @@ function paintPods() {
 function buildChat(card, def) {
   const agents = S.rb.chat.agents.map((id) => S.rb.agents.find((a) => a.id === id) || { id, name: id, sprite: null });
   const state = { agent: agents[0].id, ctx: {}, busy: false };
-  const log = el('div', { class: 'chat-log', 'aria-live': 'polite' }, el('div', { class: 'chat-empty' }, 'escolha um agente e mande uma mensagem. vai por A2A, JSON-RPC message/send, igual ao curl da célula de cima (SendMessage no A2A 1.0).'));
+  const log = el('div', { class: 'chat-log', 'aria-live': 'polite' }, el('div', { class: 'chat-empty' }, 'escolha um agente e mande uma mensagem. vai por A2A 1.0, JSON-RPC SendMessage, igual ao curl da célula de cima.'));
   const ta = el('textarea', { rows: 1, placeholder: 'ex.: quantos pods estão fora do ar?', 'aria-label': 'mensagem' });
   const send = el('button', { class: 'op-btn op-btn--primary btn-sm' }, 'enviar');
   const chips = agents.map((a) => {

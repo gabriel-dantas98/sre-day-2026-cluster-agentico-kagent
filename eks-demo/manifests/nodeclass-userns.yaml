@@ -38,6 +38,12 @@ metadata:
     app.kubernetes.io/part-of: sre-day-2026
     app.kubernetes.io/name: sre-day-nodepool
 spec:
+  # Cap at 3x m5a.large (2 vCPU / 8 GiB each). The pool has no taint, so
+  # general pods can land here too (after the right-size it holds the whole demo
+  # when pool "demo" is not used); the cap keeps the bill bounded.
+  limits:
+    cpu: "6"
+    memory: 24Gi
   disruption:
     budgets:
       - nodes: "10%"

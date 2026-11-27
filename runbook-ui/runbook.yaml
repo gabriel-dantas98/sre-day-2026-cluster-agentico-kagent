@@ -27,7 +27,6 @@ chat:
   # A2A pelo gateway do controller (kagent 1.0): POST /agents/{ns}/{agent}, A2A-Version 1.0
   path: /agents/kagent/{agent}
   protocol: "1.0"
-  methods: [SendMessage, message/send]   # 1.0 usa SendMessage; message/send é o nome do A2A 0.3
   headers: { A2A-Version: "1.0" }
   namespace: kagent
   service: kagent-controller
@@ -523,7 +522,7 @@ sections:
           pf "$NS_KAGENT" kagent-controller 18083 8083 || exit 1
           AGENT="${AGENT:-sre-observability}"
           PROMPT="quantos nodes tem no cluster? responda em uma frase."
-          # A2A 1.0: o método JSON-RPC é SendMessage (o message/send do A2A 0.3 devolve -32601)
+          # A2A 1.0: o método JSON-RPC é SendMessage (message/send, nome do A2A 0.3, devolve -32601)
           BODY="$(python3 -c 'import json,sys,uuid; print(json.dumps({"jsonrpc":"2.0","id":str(uuid.uuid4()),"method":"SendMessage","params":{"message":{"messageId":str(uuid.uuid4()),"role":"ROLE_USER","parts":[{"text":sys.argv[1]}]}}}))' "$PROMPT")"
           echo "POST /agents/$NS_KAGENT/$AGENT"
           echo "$BODY"
