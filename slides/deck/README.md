@@ -87,3 +87,7 @@ Gera `png/NN-*.png` (último passo de cada slide, sem animação) e `png/contact
 ## Site
 
 https://sre-day-2026-deck.vercel.app — Vercel, pasta `slides/deck`, branch `deck-v1`. Sem domínio próprio.
+
+## Google Slides (edição a dois)
+
+`python3 slides/deck/tools/make_pptx.py` gera `slides/deck/sre-day-2026.pptx` (texto em caixas editáveis, notas do orador, GIFs dos agentes, placeholders de vídeo das demos). O pptx vai para o Drive convertido em Google Slides; o markdown continua sendo a fonte do deck web. Fontes: Martian Mono e IBM Plex Sans (ambas no Google Fonts).
