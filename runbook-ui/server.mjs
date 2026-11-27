@@ -220,17 +220,14 @@ async function a2aBase(doc) {
   }
   return `http://127.0.0.1:${port}`;
 }
-export function a2aBody(doc, text, contextId, method) {
-  const c = doc.chat || {};
-  const legacy = method === 'message/send'; // A2A 0.3 (kagent 0.x); kagent 1.0 fala SendMessage
-  const msg = legacy
-    ? { kind: 'message', messageId: crypto.randomUUID(), role: 'user', parts: [{ kind: 'text', text }] }
-    : { messageId: crypto.randomUUID(), role: 'ROLE_USER', parts: [{ text }] };
+// A2A 1.0 (kagent 1.0): método JSON-RPC SendMessage, role ROLE_USER, parts [{text}].
+export function a2aBody(doc, text, contextId) {
+  const msg = { messageId: crypto.randomUUID(), role: 'ROLE_USER', parts: [{ text }] };
   if (contextId) msg.contextId = contextId;
-  return { jsonrpc: '2.0', id: crypto.randomUUID(), method, params: { message: msg } };
+  return { jsonrpc: '2.0', id: crypto.randomUUID(), method: 'SendMessage', params: { message: msg } };
 }
-// A2A 1.0 devolve result.task.{status.message, artifacts[].parts[], history[]}; 0.3 devolve result.{status,artifacts}.
-// Parts: {text} (1.0) ou {kind:'text',text} (0.3); chamadas de tool vêm como {data:{name,args}} com metadata part-type.
+// A2A 1.0 devolve result.task.{status.message, artifacts[].parts[], history[]}.
+// Parts: {text}; chamadas de tool vêm como {data:{name,args}} com metadata part-type.
 function collectParts(json) {
   const r = json?.result || {};
   const task = r.task || r;
@@ -258,18 +255,12 @@ async function chat(doc, { agent, text, contextId }) {
   const ctl = new AbortController();
   const to = setTimeout(() => ctl.abort(), (c.timeout || 180) * 1000);
   try {
-    let last = null;
-    for (const method of c.methods || ['SendMessage', 'message/send']) {
-      const body = a2aBody(doc, text, contextId, method);
-      const res = await fetch(base + urlPath, { method: 'POST', headers, body: JSON.stringify(body), signal: ctl.signal });
-      const raw = await res.text();
-      let json = null; try { json = JSON.parse(raw); } catch {}
-      const err = json?.error?.message;
-      last = { res, raw, json, body, err, method };
-      if (json?.error?.code === -32601) continue; // método não existe nessa versão do A2A: tenta o próximo
-      break;
-    }
-    const { res, raw, json, body, err, method } = last;
+    const method = 'SendMessage';
+    const body = a2aBody(doc, text, contextId);
+    const res = await fetch(base + urlPath, { method: 'POST', headers, body: JSON.stringify(body), signal: ctl.signal });
+    const raw = await res.text();
+    let json = null; try { json = JSON.parse(raw); } catch {}
+    const err = json?.error?.message;
     const { texts, tools } = json ? collectParts(json) : { texts: [], tools: [] };
     const state = json?.result?.status?.state || json?.result?.task?.status?.state || null;
     const ctxId = json?.result?.contextId || json?.result?.task?.contextId || contextId || null;
@@ -300,7 +291,7 @@ const server = http.createServer(async (req, res) => {
       const body = await readBody(req).catch(() => ({}));
       const agent = p.split('/').pop();
       const q = body?.params?.message?.parts?.[0]?.text || '';
-      return send(res, 200, { jsonrpc: '2.0', id: body.id, result: { kind: 'task', contextId: 'dry-ctx', status: { state: 'completed', message: { role: 'agent', parts: [{ kind: 'text', text: `[mock ${agent}] recebi: "${q}". no cluster de verdade eu consultaria kubectl/PromQL. aqui é só o modo dry.` }] } } } });
+      return send(res, 200, { jsonrpc: '2.0', id: body.id, result: { task: { contextId: 'dry-ctx', status: { state: 'TASK_STATE_COMPLETED', message: { role: 'ROLE_AGENT', parts: [{ text: `[mock ${agent}] recebi: "${q}". no cluster de verdade eu consultaria kubectl/PromQL. aqui é só o modo dry.` }] } } } } });
     }
 
     if (p.startsWith('/api/')) {

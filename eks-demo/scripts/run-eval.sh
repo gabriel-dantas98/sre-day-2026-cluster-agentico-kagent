@@ -103,7 +103,7 @@ agent_hitl = sys.argv[4] == "true"
 payload = {
     "jsonrpc": "2.0",
     "id": sys.argv[1],
-    "method": "message/send",
+    "method": "SendMessage",
     "params": {
         "message": {
             "messageId": sys.argv[2],
