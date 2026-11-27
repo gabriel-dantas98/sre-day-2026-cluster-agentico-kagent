@@ -1,0 +1,1 @@
+argo-icon-color.svg — official Argo icon, CNCF artwork (https://github.com/cncf/artwork/blob/master/projects/argo/icon/color/argo-icon-color.svg). Use subject to the CNCF trademark policy.
