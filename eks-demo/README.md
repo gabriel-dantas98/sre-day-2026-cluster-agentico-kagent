@@ -150,7 +150,7 @@ aws eks update-kubeconfig --region us-east-1 --name sre-day-kagent --alias sre-d
 LANGFUSE_PUBLIC_KEY=pk-... LANGFUSE_SECRET_KEY=sk-... ./scripts/configure-langfuse-otel.sh
 ```
 
-1. VPC + NAT único + EKS Auto Mode (`system` e `general-purpose`) + Pod Identity agent.
+1. VPC + NAT único + EKS Auto Mode (`system`; pool geral nosso `demo` em `nodepools.tf`, `m5a.large`; `general-purpose` gerenciado desligado por padrão, `keep_builtin_general_pool`) + Pod Identity agent.
 2. IAM Pod Identity, bucket S3, ACM (se houver domínio).
 3. cert-manager → clickhouse-operator → External Secrets / ExternalDNS / kube-prometheus-stack → OTel operator + collector → Langfuse → `platform-extras` (IngressClass, Ingresses, ClusterSecretStore, ExternalSecret).
 4. CLI `kagent install` com `values/kagent.yaml` (ModelConfig OpenAI + tracing no collector).
@@ -164,7 +164,9 @@ O Ingress usa um único ALB (`IngressClassParams.spec.group.name: sre-day`). O s
 
 Valores de **24/11/2026**, arredondados. São **estimativas** — o Auto Mode escolhe o instance type, e os preços mudam. Confira [EKS pricing](https://aws.amazon.com/eks/pricing/), [EC2 On-Demand](https://aws.amazon.com/ec2/pricing/on-demand/), [VPC/NAT](https://aws.amazon.com/vpc/pricing/) e [ELB](https://aws.amazon.com/elasticloadbalancing/pricing/).
 
-Hipótese de demo: ~2× `m7g.2xlarge` (8 vCPU / 32 GiB) para aguentar ClickHouse + Prometheus + Langfuse + workers do kagent.
+**Medido (27/11/2026, depois do right-size):** 3× `m5a.large` (US$ 0,086/h cada) + taxa Auto Mode ≈ **US$ 0,29/h de nós**; com control plane, NAT e ALB a stack ociosa fica em ~US$ 0,50–0,55/h. A tabela abaixo é a hipótese original (2× `m7g.2xlarge`), mantida só como teto. Detalhes: [`docs/onde-esta-cada-coisa.md`](../docs/onde-esta-cada-coisa.md).
+
+Hipótese original: ~2× `m7g.2xlarge` (8 vCPU / 32 GiB) para aguentar ClickHouse + Prometheus + Langfuse + workers do kagent.
 
 | Item | Fonte | Estimativa US$/h |
 | --- | --- | --- |

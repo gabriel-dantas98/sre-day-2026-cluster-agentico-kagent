@@ -46,53 +46,38 @@ Ingress no ALB (grupo `sre-day`), se o seu IP estiver em `allowed_cidrs`: `https
 
 Port-forward: `make urls` e os targets no [Makefile](../Makefile) da raiz.
 
-## Uso e direito a um cluster menor
+## Uso e right-size (aplicado em 27/11/2026)
 
-Medido no cluster ligado ~25 h, janela de **12 h** no Prometheus (não há metrics-server, então não roda `kubectl top`). **Nada foi redimensionado nem aplicado.**
+Medido no cluster ligado ~25 h, janela de **12 h** no Prometheus (não há metrics-server, então não roda `kubectl top`). O right-size foi **aplicado** em 27/11/2026 (branch `infra-dx`).
 
-### Nós agora
+### Antes → depois
 
-| NodePool | Qtd | Tipo | vCPU / RAM | Alocável (aprox.) |
-|---|---|---|---|---|
-| `general-purpose` (Auto Mode) | 4 | `c6a.large` | 2 / 4 GiB | 1780m · ~3,0 GiB |
-| `sre-day` (gVisor / userns) | 1 | `m5a.large` | 2 / 8 GiB | 1780m · ~6,9 GiB |
-| `system` | 0 | — | — | — |
-
-Pedidos dos pods (Running): **5,80 CPU e 12 GiB**, em 63 pods. Os mais pesados: Langfuse ClickHouse (1 CPU / 2 GiB), worker gVisor do kagent (1 CPU / 2 GiB), Langfuse web (1 CPU / 1,5 GiB). Langfuse sozinho pede 3,15 CPU / 5,1 GiB.
-
-Pedidos vs alocável por nó (é isso que impede o Auto Mode de devolver máquina):
-
-| Nó | Pool | CPU pedido | Memória pedida |
-|---|---|---|---|
-| 4× `c6a.large` | general-purpose | 56–84% | 65–93% |
-| 1× `m5a.large` | sre-day | 70% | 38% |
-
-Uso **real** (Prometheus, 12 h):
-
-| Métrica | Média do cluster | Máximo no período |
+| | Antes | Depois |
 |---|---|---|
-| CPU | **7,5%** | **13,6%** (um `c6a.large` chegou a isso) |
-| Memória | **50%** | **86%** (um `c6a.large`; os outros ~21–60%) |
+| Nós | 4× `c6a.large` (2 vCPU / 4 GiB, `general-purpose`) + 1× `m5a.large` (`sre-day`) | **3× `m5a.large`** (2 vCPU / 8 GiB, uma por AZ) |
+| Pools | `general-purpose` (gerenciado) + `sre-day` | `system` (vazio), `demo` (nosso, `eks-demo/nodepools.tf`, peso 50, máx. 2 nós) e `sre-day` (gVisor, máx. 3 nós) |
+| Pedidos de CPU | 5,80 (Langfuse 3,15) | ~4,0 (Langfuse web e ClickHouse `1` → `250m`, Keeper 3× `250m` → `100m`) |
+| Uso real (12 h) | CPU média 7,5%, máx. 13,6%; memória média 50%, máx. 86% (nos `c6a`) | pedidos: ~4,0 de 5,34 CPU e ~12 de ~21 GiB alocáveis |
 
-Leitura: a CPU está ociosa. A memória aperta nos `c6a.large` (só ~3 GiB alocáveis) porque o formato 2 vCPU / 4 GiB é curto para ClickHouse + web + Prometheus. Não dá para apagar um nó **sem** baixar pedidos: 5,80 CPU não cabem em 3×1780m + 1780m de gVisor (5,34 CPU).
+O Auto Mode gerou os nós novos no pool `sre-day` (sem taint, mesmo preço), então hoje os 3 nós estão lá; o pool `demo` fica como primeira escolha para crescer (peso maior). O pool `sre-day` ganhou `limits` (6 vCPU) para o custo não passar de 3 nós.
 
-### Custo atual dos nós (us-east-1, On-Demand Linux, lista pública ~nov/2026)
+### Custo dos nós (us-east-1, On-Demand Linux, lista pública ~nov/2026)
 
 `c6a.large` = **US$ 0,0765/h**, `m5a.large` = **US$ 0,086/h**.
 
-| | Agora | Proposta |
+| | Antes | Depois |
 |---|---|---|
-| Forma | 4× `c6a.large` + 1× `m5a.large` | 2× `m5a.large` (geral) + 1× `m5a.large` (gVisor) |
 | EC2 | US$ 0,392/h | US$ 0,258/h |
 | Taxa Auto Mode (~12% do On-Demand) | ~US$ 0,047/h | ~US$ 0,031/h |
 | Nós (EC2 + Auto Mode) | **~US$ 0,439/h** | **~US$ 0,289/h** |
 | Economia | — | **~US$ 0,15/h** (~US$ 3,60/dia, ~US$ 25/semana) |
 
-Control plane (US$ 0,10/h), NAT e ALB não mudam. A proposta só mexe no compute.
+Control plane (US$ 0,10/h), NAT e ALB não mudaram.
 
-### O que precisaria mudar (não aplicado)
+### Como foi aplicado e como voltar
 
-1. Baixar pedidos de CPU do Langfuse em `eks-demo/values/langfuse.yaml.tftpl` (web `1` → `250m`; o ClickHouse do operator hoje pede 1 CPU — cabe baixar para `250m` numa demo ociosa). Isso libera ~1,5 CPU de pedido e deixa 3× `m5a.large` (5,34 CPU alocáveis, ~21 GiB) com folga.
-2. Trocar o *shape* do pool geral de `c6a.large` (4 GiB) para `m5a.large` (8 GiB) e limitar a **2 nós**. O NodePool gerenciado `general-purpose` do Auto Mode não expõe tipo de instância neste módulo Terraform — um NodePool nosso (mesmo NodeClass `default`) com limite é o caminho; o `default` NodeClass **não** deve ser patchado (o controller reverte).
-
-O rascunho está em [`eks-demo/docs/rightsize-nodepools.tf.example`](../eks-demo/docs/rightsize-nodepools.tf.example). **Não aplique** sem o OK do Gabs.
+- `eks-demo/values/langfuse.yaml.tftpl`: pedidos de CPU baixos (web, ClickHouse, Keeper).
+- `eks-demo/nodepools.tf`: NodePool `demo` (`m5a.large`, NodeClass `default` — que **não** se patcha, o controller reverte).
+- `eks-demo/eks.tf` + `var.keep_builtin_general_pool` (padrão `false`): tira o `general-purpose` gerenciado do `compute_config`.
+- Migração em dois passos (os pods precisam de onde pousar antes de o pool antigo sumir): `terraform apply -var keep_builtin_general_pool=true` (cria `demo`), depois `terraform apply`.
+- Rollback: `terraform apply -var keep_builtin_general_pool=true` traz de volta o `general-purpose`.

@@ -123,3 +123,9 @@ variable "tags" {
   type        = map(string)
   default     = {}
 }
+
+variable "keep_builtin_general_pool" {
+  description = "Keep the EKS Auto Mode built-in general-purpose NodePool (c6a/m/r, many nodes). Default false: workloads run on our nodepool demo (m5a.large x2, nodepools.tf) plus the gVisor pool sre-day. Set true to roll back."
+  type        = bool
+  default     = false
+}

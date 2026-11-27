@@ -20,7 +20,10 @@ module "eks" {
 
   compute_config = {
     enabled    = true
-    node_pools = ["system", "general-purpose"]
+    # The managed "general-purpose" pool stacks c6a.large (4 GiB) nodes; it is
+    # replaced by our own pool "demo" (nodepools.tf, m5a.large). Flip
+    # keep_builtin_general_pool to true to bring it back (rollback).
+    node_pools = var.keep_builtin_general_pool ? ["system", "general-purpose"] : ["system"]
   }
 
   # Auto Mode Bottlerocket sets user.max_user_namespaces=0. kagent gVisor
