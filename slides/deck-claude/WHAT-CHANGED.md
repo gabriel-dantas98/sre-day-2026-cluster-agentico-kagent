@@ -1,0 +1,5 @@
+# O que mudou (deck-claude)
+
+- **Ritmo e hierarquia:** capa split (título grande + agentes em cartões), divisores de uma frase com a pilha isométrica "espinha" (cluster → git · Argo CD → kagent → agentes → Schedule → Argo Events) que volta ganhando uma camada, mini-espinha no rodapé dos outros slides, títulos mais compactos, eyebrow discreto e chrome só nos cantos (sem régua; ▶ ao vivo oculto).
+- **Elementos novos:** pílula de path + tipo grande no código, adesivos *Important!* / *Pre-req!* (`::: callout`, `sticker=`), quadro de vídeo gravado com legenda (`::: video`, aceita `src=`/`img=`) e obrigado com QR grande gerado local (`tools/make_qr.py`, decodificação conferida).
+- **Contraste e correções:** tabela de vendors em painel de tons sem traço claro (sim verde, não cinza, kagent âmbar), números de linha legíveis sobre o destaque, e `build.py` acha a raiz do repo sozinho (o `::: code` quebrava fora de `slides/deck/`). Textos e notas do orador intactos; só 4 frases viraram callout e o iframe do slide 13 virou quadro de vídeo.
