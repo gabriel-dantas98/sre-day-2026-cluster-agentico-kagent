@@ -34,3 +34,5 @@ Notas:
 ## Tracing (Langfuse)
 
 O Langfuse é inicializado por código (`eks-demo/langfuse-init.tf`, headless init): org/projeto/chaves/usuário no SSM `/sre-day/langfuse/*` (SecureString) + Secret `langfuse/langfuse-init` (helm `additionalEnvFrom`) + Secret `observability/langfuse-otel` (header Basic do otel-collector). Prints em `slides/assets/langfuse/` (`record/browser/langfuse-shots.mjs`; credenciais lidas do SSM no momento, nunca na tela).
+
+Os dashboards nativos (Home, Sessions, Users e o dashboard **Custos por agente e sessão**) estão em `slides/assets/langfuse/06-` a `10-`. O collector aplica `transform/langfuse` (`eks-demo/values/otel-collector.yaml.tftpl`): `gen_ai.conversation.id` → session, `user.id` → user, `gen_ai.main_agent.name` → `langfuse.trace.name` e tag do agente. O dashboard é criado por `eks-demo/scripts/langfuse-dashboards.sh` (API `/api/public/unstable`, chaves do Secret, nada impresso).
