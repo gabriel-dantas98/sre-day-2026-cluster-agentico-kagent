@@ -71,6 +71,7 @@ resource "helm_release" "langfuse" {
   depends_on = [
     time_sleep.wait_clickhouse_crds,
     kubernetes_namespace_v1.apps,
+    kubernetes_secret_v1.langfuse_init,
     module.langfuse_pod_identity,
     aws_s3_bucket.langfuse,
     kubernetes_storage_class_v1.auto_ebs,

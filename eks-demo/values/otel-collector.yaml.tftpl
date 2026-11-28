@@ -52,8 +52,7 @@ config:
         processors: [memory_limiter, batch]
         exporters:
           - debug
-          # The langfuse exporter is listed but needs LANGFUSE_OTEL_BASIC.
-          # Run scripts/configure-langfuse-otel.sh after the first Langfuse project.
+          # O exporter usa LANGFUSE_OTEL_BASIC (Secret langfuse-otel, gerado em langfuse-init.tf).
           - otlphttp/langfuse
 %{ if enable_tempo ~}
           - otlp/tempo
@@ -62,7 +61,7 @@ config:
         receivers: [otlp]
         processors: [memory_limiter, batch]
         exporters: [debug]
-# Secret is created empty by platform-extras and filled later by the script.
+# Secret langfuse-otel vem do Terraform (langfuse-init.tf), das mesmas chaves do headless init.
 extraEnvsFrom:
   - secretRef:
       name: langfuse-otel

@@ -42,7 +42,7 @@ output "next_steps" {
     1. aws eks update-kubeconfig --region ${var.region} --name ${module.eks.cluster_name} --alias sre-day
     2. ./scripts/put-secrets.sh  # SSM SecureString /sre-day/kagent/openai (Anthropic optional)
     3. ./scripts/install-kagent.sh
-    4. After first Langfuse login, ./scripts/configure-langfuse-otel.sh
+    4. Langfuse: headless init no apply; login em SSM ${local.langfuse_ssm_prefix}/user-email e /user-password
     5. ./scripts/validate-cluster.sh  # read-only; see docs/VALIDATION.md
     6. When the talk is done, ./scripts/teardown.sh
   EOT

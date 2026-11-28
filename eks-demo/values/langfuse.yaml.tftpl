@@ -6,6 +6,10 @@ langfuse:
   serviceAccount:
     create: true
     name: langfuse
+  # Headless init: LANGFUSE_INIT_* vem do Secret langfuse-init (langfuse-init.tf).
+  additionalEnvFrom:
+    - secretRef:
+        name: langfuse-init
   features:
     telemetryEnabled: false
     signUpDisabled: true

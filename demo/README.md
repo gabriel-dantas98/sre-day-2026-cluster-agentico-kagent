@@ -30,3 +30,7 @@ Notas:
 - O alvo da execução é `demo-agente/web`, não o `demo-nginx`: o `demo-nginx` é do ArgoCD com selfHeal e desfaz o scale em segundos.
 - O `primeiro-agente` não tem HITL (o `k8s_scale` roda direto) para a demo caber no vídeo. O `plantonista` segue com `requireApproval`.
 - O Sensor `vigia-a2a` (o da talk) também dispara no mesmo ConfigMap e abre uma sessão no `plantonista`.
+
+## Tracing (Langfuse)
+
+O Langfuse é inicializado por código (`eks-demo/langfuse-init.tf`, headless init): org/projeto/chaves/usuário no SSM `/sre-day/langfuse/*` (SecureString) + Secret `langfuse/langfuse-init` (helm `additionalEnvFrom`) + Secret `observability/langfuse-otel` (header Basic do otel-collector). Prints em `slides/assets/langfuse/` (`record/browser/langfuse-shots.mjs`; credenciais lidas do SSM no momento, nunca na tela).

@@ -146,8 +146,9 @@ aws eks update-kubeconfig --region us-east-1 --name sre-day-kagent --alias sre-d
 # pode rodar antes ou depois do apply; precisa existir antes do install-kagent
 ./scripts/put-secrets.sh
 ./scripts/install-kagent.sh
-# depois do primeiro login no Langfuse (org + projeto):
-LANGFUSE_PUBLIC_KEY=pk-... LANGFUSE_SECRET_KEY=sk-... ./scripts/configure-langfuse-otel.sh
+# Langfuse: nada manual. O apply (langfuse-init.tf) cria org/projeto/chaves/usuário via headless init,
+# grava em SSM /sre-day/langfuse/* e gera o Secret observability/langfuse-otel.
+# Login: e-mail em /sre-day/langfuse/user-email, senha em /sre-day/langfuse/user-password (aws ssm get-parameter --with-decryption).
 ```
 
 1. VPC + NAT único + EKS Auto Mode (`system`; pool geral nosso `demo` em `nodepools.tf`, `m5a.large`; `general-purpose` gerenciado desligado por padrão, `keep_builtin_general_pool`) + Pod Identity agent.
