@@ -1,0 +1,33 @@
+<!doctype html><html lang="pt-br"><head><meta charset="utf-8"><title>argo events + kagent</title>
+<style>
+:root{--bg:#0b0f14;--card:#121821;--line:#223041;--fg:#e6edf3;--mut:#8b9bb0;--ok:#3fb950;--warn:#d29922;--acc:#58a6ff;--pink:#f778ba}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:20px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace}
+header{display:flex;align-items:center;gap:24px;padding:28px 48px;border-bottom:1px solid var(--line)}
+h1{font-size:34px;margin:0}h1 span{color:var(--acc)}.mut{color:var(--mut)}
+main{display:grid;grid-template-columns:420px 1fr;gap:32px;padding:32px 48px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px 26px;margin-bottom:24px}
+h2{font-size:18px;text-transform:uppercase;letter-spacing:.1em;color:var(--mut);margin:0 0 14px}
+.row{display:flex;justify-content:space-between;padding:6px 0}.ok{color:var(--ok)}.warn{color:var(--warn)}
+button{font:inherit;font-size:22px;background:var(--acc);color:#0b0f14;border:0;border-radius:10px;padding:16px 26px;cursor:pointer;width:100%;font-weight:700}
+.flow{font-size:17px;color:var(--mut);line-height:1.9}.flow b{color:var(--fg)}
+.ev{border-left:4px solid var(--warn);padding:14px 20px;margin-bottom:20px;background:#0f141b;border-radius:8px}
+.ev.respondido{border-color:var(--ok)}.ev.erro{border-color:var(--pink)}
+.ev .top{display:flex;justify-content:space-between;color:var(--mut);font-size:17px}
+.ans{margin-top:10px;white-space:pre-wrap}.tools{margin-top:8px;color:var(--pink);font-size:16px}
+</style></head><body>
+<header><h1><span>argo events</span> + kagent</h1><div class="mut">demo-ui / argo-ui · agente: <b id="agent">…</b></div></header>
+<main><section>
+ <div class="card"><h2>disparar</h2><button id="go">⚡ criar ConfigMap de alerta</button><div id="msg" class="mut" style="margin-top:12px;font-size:16px"></div></div>
+ <div class="card"><h2>EventSources</h2><div id="es"></div></div>
+ <div class="card"><h2>Sensors</h2><div id="se"></div></div>
+ <div class="card flow"><h2>fluxo</h2><b>ConfigMap</b> alerta=sre-day<br>→ EventSource <b>configmap-alerta</b><br>→ EventBus JetStream<br>→ Sensor <b>vigia-ui</b> (HTTP trigger)<br>→ <b>argo-ui</b> → A2A SendMessage<br>→ <b id="agent2">agente</b> + kagent-tools</div>
+</section><section><div class="card" style="min-height:780px"><h2>eventos → resposta do agente</h2><div id="evs" class="mut">nenhum evento ainda. clique em disparar.</div></div></section></main>
+<script>
+const $=(id)=>document.getElementById(id);const esc=(s)=>String(s??'').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+async function tick(){const s=await (await fetch('/api/state')).json();$('agent').textContent=s.agent;$('agent2').textContent=s.agent;
+ const rows=(l)=>l.map(o=>`<div class="row"><span>${esc(o.name)}</span><span class="${o.status==='Ready'?'ok':'warn'}">● ${o.status}</span></div>`).join('')||'<span class="mut">-</span>';
+ $('es').innerHTML=rows(s.eventSources);$('se').innerHTML=rows(s.sensors);
+ if(s.events.length)$('evs').innerHTML=s.events.map(e=>`<div class="ev ${e.status}"><div class="top"><span>${esc(e.at.slice(11,19))}Z · ${esc(e.source)} · ConfigMap <b style="color:var(--fg)">${esc(e.namespace)}/${esc(e.name)}</b></span><span>${esc(e.status)}${e.ms?` · ${(e.ms/1000).toFixed(1)}s`:''}</span></div>${e.tools?.length?`<div class="tools">tools: ${e.tools.map(esc).join(', ')}</div>`:''}${e.answer?`<div class="ans">${esc(e.answer)}</div>`:''}</div>`).join('');}
+$('go').onclick=async()=>{$('msg').textContent='criando…';const r=await (await fetch('/api/trigger',{method:'POST'})).json();$('msg').textContent=r.created?`ConfigMap ${r.created} criado em demo-events`:`erro: ${r.error}`;};
+tick();setInterval(tick,1500);
+</script></body></html>

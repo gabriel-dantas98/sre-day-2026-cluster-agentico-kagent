@@ -1,0 +1,13 @@
+# Passo 1: qual LLM o agente usa. A chave vem de um Secret (ESO -> SSM), nunca do YAML.
+apiVersion: api.kagent.dev/v1alpha3
+kind: ModelConfig
+metadata:
+  name: primeiro-modelo
+  namespace: kagent
+  labels: { sre-day.3dantas.dev/demo: full-demo }
+spec:
+  provider: OpenAI
+  model: gpt-4.1-mini
+  apiKeySecret: kagent-openai
+  apiKeySecretKey: OPENAI_API_KEY
+  openAI: {}

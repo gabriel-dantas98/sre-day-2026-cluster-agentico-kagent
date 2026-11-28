@@ -1,0 +1,19 @@
+# VHS: grava o passo __STEP__ do full-demo.sh. Gerado por record/record.sh.
+Output demo/record/out/step__STEP__.mp4
+Set Shell "bash"
+Set FontSize 26
+Set FontFamily "Menlo"
+Set Width 1920
+Set Height 1080
+Set Padding 40
+Set Theme "Dracula"
+Set TypingSpeed 0ms
+Hide
+Type "export PS1='' TYPE_SPEED=0.02 PAUSE=1.8 && cd ~/sre-day-2026 && clear"
+Enter
+Sleep 500ms
+Type "./demo/full-demo.sh __STEP__"
+Enter
+Show
+Sleep __SECS__s
+Sleep 1.5s
