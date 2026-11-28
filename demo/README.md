@@ -1,6 +1,6 @@
 # Demo completa (vídeo) · Cluster Agêntico com kagent
 
-Vídeo final: [`video/full-demo.mp4`](video/full-demo.mp4) (1920x1080, ~4min10s, sem áudio). Gravado em 28/11/2026 no EKS `sre-day-kagent`, tudo real (nada simulado).
+Vídeo final: [`video/full-demo.mp4`](video/full-demo.mp4) (1920x1080, ~4min37s, sem áudio). Gravado em 28/11/2026 no EKS `sre-day-kagent`, tudo real (nada simulado).
 
 | passo | o que aparece |
 | --- | --- |
