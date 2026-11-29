@@ -5,9 +5,10 @@ Dump de 28/11/2026 (America/Sao_Paulo) para outro agente continuar. Sem segredos
 - Talk: **Cluster Agêntico com kagent**, SRE Day, 2 de dezembro de 2026, Campinas.
 - Repo canônico: [gabriel-dantas98/sre-day-2026-cluster-agentico-kagent](https://github.com/gabriel-dantas98/sre-day-2026-cluster-agentico-kagent), branch `main`.
 - Pasta de assets para o agente da apresentação: [`handoff/apresentacao/`](handoff/apresentacao/README.md).
-- Cluster: EKS `sre-day-kagent`, us-east-1. UI: https://kagent.sre-day.gdantas.com.br — Langfuse: https://langfuse.sre-day.gdantas.com.br (projeto `sre-day-kagent`).
+- Cluster: EKS `sre-day-kagent`, us-east-1 — **derrubado em 28/11/2026 21:38 (America/Sao_Paulo)** com OK do Gabs (119 recursos, destroy exit 0, sem sobras de ALB/NAT/EIP/VPC). Religar: [`REBUILD.md`](REBUILD.md). UIs (quando subir de novo): https://kagent.sre-day.gdantas.com.br e https://langfuse.sre-day.gdantas.com.br (projeto `sre-day-kagent`).
 - **Teardown do cluster só com OK explícito do Gabs.**
 - Operar o cluster a partir do Mac do Gabs (`73edb476`, `~/sre-day-2026`): **não é git repo**, não tem Makefile. Sessão `aws login` expira com frequência. Não passar tokens a outros agentes.
+- Backups (tfvars + state pré-destroy, **não commitar**): `~/sre-day-2026-backup/` no Mac e `/workspace/sre-day-2026-backup/` no box.
 
 ## O que já está no main
 
