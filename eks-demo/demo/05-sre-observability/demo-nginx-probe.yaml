@@ -1,0 +1,229 @@
+# Probe HTTP + dashboard "demo-nginx — latência".
+# Checagem no cluster (30/11): não há métricas de ingress-nginx, Istio
+# nem histogramas HTTP do nginx. O Argo CD (selfHeal em main) gerencia
+# demo-apps/nginx, então não alteramos esse Deployment.
+# Este probe (stdlib, python oficial) gera tráfego leve (~5 rps) contra
+# o Service e exporta histogram/counter para o Prometheus.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: demo-nginx-probe
+  namespace: demo-nginx
+  labels:
+    app: demo-nginx-probe
+    sre-day.3dantas.dev/step: "05"
+data:
+  probe.py: |
+    #!/usr/bin/env python3
+    """Client-side HTTP probe against demo-nginx. Stdlib only. Exports Prometheus metrics."""
+    from __future__ import annotations
+
+    import os
+    import signal
+    import threading
+    import time
+    import urllib.error
+    import urllib.request
+    from collections import defaultdict
+    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+    TARGET = os.environ.get("TARGET_URL", "http://nginx.demo-nginx.svc.cluster.local/")
+    INTERVAL = float(os.environ.get("INTERVAL_SECONDS", "0.2"))
+    LISTEN = os.environ.get("LISTEN", "0.0.0.0:8000")
+    BUCKETS = [0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1.0, 2.5, 5.0]
+
+    lock = threading.Lock()
+    bucket_counts: dict[str, list[int]] = defaultdict(lambda: [0] * len(BUCKETS))
+    plus_inf: dict[str, int] = defaultdict(int)
+    duration_sum: dict[str, float] = defaultdict(float)
+    requests_total: dict[str, int] = defaultdict(int)
+    stop = threading.Event()
+
+
+    def observe(status: str, seconds: float) -> None:
+        with lock:
+            requests_total[status] += 1
+            duration_sum[status] += seconds
+            placed = False
+            counts = bucket_counts[status]
+            for i, le in enumerate(BUCKETS):
+                if seconds <= le:
+                    counts[i] += 1
+                    placed = True
+                    break
+            if not placed:
+                plus_inf[status] += 1
+
+
+    def probe_loop() -> None:
+        while not stop.is_set():
+            started = time.monotonic()
+            status = "error"
+            try:
+                req = urllib.request.Request(TARGET, method="GET")
+                with urllib.request.urlopen(req, timeout=3) as resp:
+                    status = str(resp.status)
+                    resp.read()
+            except urllib.error.HTTPError as exc:
+                status = str(exc.code)
+            except Exception:
+                status = "error"
+            observe(status, time.monotonic() - started)
+            stop.wait(INTERVAL)
+
+
+    def render_metrics() -> bytes:
+        lines = [
+            "# HELP demo_nginx_http_request_duration_seconds Latency of HTTP probes to demo-nginx.",
+            "# TYPE demo_nginx_http_request_duration_seconds histogram",
+            "# HELP demo_nginx_http_requests_total HTTP probes to demo-nginx by status.",
+            "# TYPE demo_nginx_http_requests_total counter",
+        ]
+        with lock:
+            statuses = sorted(set(requests_total) | set(bucket_counts) | set(plus_inf))
+            for status in statuses:
+                cumulative = 0
+                counts = bucket_counts[status]
+                for i, le in enumerate(BUCKETS):
+                    cumulative += counts[i]
+                    lines.append(
+                        f'demo_nginx_http_request_duration_seconds_bucket{{status="{status}",le="{le}"}} {cumulative}'
+                    )
+                cumulative += plus_inf[status]
+                total = requests_total[status]
+                lines.append(
+                    f'demo_nginx_http_request_duration_seconds_bucket{{status="{status}",le="+Inf"}} {cumulative}'
+                )
+                lines.append(
+                    f'demo_nginx_http_request_duration_seconds_sum{{status="{status}"}} {duration_sum[status]}'
+                )
+                lines.append(
+                    f'demo_nginx_http_request_duration_seconds_count{{status="{status}"}} {total}'
+                )
+                lines.append(f'demo_nginx_http_requests_total{{status="{status}"}} {total}')
+        lines.append("")
+        return ("\n".join(lines)).encode()
+
+
+    class Handler(BaseHTTPRequestHandler):
+        def log_message(self, fmt: str, *args) -> None:
+            return
+
+        def do_GET(self) -> None:
+            if self.path.split("?", 1)[0] != "/metrics":
+                self.send_response(404)
+                self.end_headers()
+                return
+            body = render_metrics()
+            self.send_response(200)
+            self.send_header("Content-Type", "text/plain; version=0.0.4; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+
+    def main() -> None:
+        def _stop(signum, frame):
+            stop.set()
+
+        signal.signal(signal.SIGTERM, _stop)
+        signal.signal(signal.SIGINT, _stop)
+        threading.Thread(target=probe_loop, name="probe", daemon=True).start()
+        host, port_s = LISTEN.rsplit(":", 1)
+        httpd = ThreadingHTTPServer((host, int(port_s)), Handler)
+        threading.Thread(target=httpd.serve_forever, name="http", daemon=True).start()
+        while not stop.is_set():
+            stop.wait(0.5)
+        httpd.shutdown()
+
+
+    if __name__ == "__main__":
+        main()
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: demo-nginx-probe
+  namespace: demo-nginx
+  labels:
+    app: demo-nginx-probe
+    sre-day.3dantas.dev/step: "05"
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: demo-nginx-probe
+  template:
+    metadata:
+      labels:
+        app: demo-nginx-probe
+    spec:
+      containers:
+        - name: probe
+          image: python:3.12-alpine
+          command: ["python", "/app/probe.py"]
+          env:
+            - name: TARGET_URL
+              value: http://nginx.demo-nginx.svc.cluster.local/
+            - name: INTERVAL_SECONDS
+              value: "0.2"
+          ports:
+            - name: metrics
+              containerPort: 8000
+          volumeMounts:
+            - name: probe
+              mountPath: /app
+              readOnly: true
+          readinessProbe:
+            httpGet:
+              path: /metrics
+              port: metrics
+            initialDelaySeconds: 2
+            periodSeconds: 5
+          resources:
+            requests:
+              cpu: 25m
+              memory: 32Mi
+            limits:
+              memory: 64Mi
+      volumes:
+        - name: probe
+          configMap:
+            name: demo-nginx-probe
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: demo-nginx-probe
+  namespace: demo-nginx
+  labels:
+    app: demo-nginx-probe
+    release: kube-prometheus-stack
+spec:
+  selector:
+    app: demo-nginx-probe
+  ports:
+    - name: metrics
+      port: 8000
+      targetPort: metrics
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: demo-nginx-probe
+  namespace: demo-nginx
+  labels:
+    app: demo-nginx-probe
+    release: kube-prometheus-stack
+    sre-day.3dantas.dev/step: "05"
+spec:
+  selector:
+    matchLabels:
+      app: demo-nginx-probe
+  namespaceSelector:
+    matchNames:
+      - demo-nginx
+  endpoints:
+    - port: metrics
+      path: /metrics
+      interval: 15s

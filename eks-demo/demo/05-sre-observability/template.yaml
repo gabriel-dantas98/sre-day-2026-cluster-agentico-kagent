@@ -29,9 +29,11 @@ spec:
     3) se o host suportar MCP Apps, render_grafana_app pode abrir o gráfico
        interativo no chat; se falhar, fique no deeplink.
     Não use tools de escrita do Grafana (update_*, create_*, delete_*).
-    Não há um dashboard dedicado de "latência do demo-nginx"; se a busca
-    não achar um título específico, ofereça o dashboard de rede/Kubernetes
-    mais próximo e a query PromQL.
+    O dashboard "demo-nginx — latência" (uid demo-nginx-latencia) tem p50/p95/p99,
+    RPS e taxa de erro 5xx. Quando pedirem isso, use search_dashboards e
+    generate_deeplink para esse UID.
+    Se a busca não achar, ofereça o dashboard de rede/Kubernetes mais próximo
+    e a query PromQL.
   tools:
     - mcp:
         server:
