@@ -52,6 +52,12 @@ spec:
             - streamable-http
             - --address
             - 0.0.0.0:8000
+            # mcp-grafana 2.4: Host fora do loopback vira HTTP 403
+            # "forbidden: host not allowed" (proteção DNS-rebinding).
+            # O kagent chama pelo DNS in-cluster, então o initialize
+            # falhava com Accepted=False / Forbidden.
+            - --allowed-hosts
+            - grafana-mcp.observability.svc.cluster.local:8000,grafana-mcp.observability.svc.cluster.local,grafana-mcp.observability:8000,grafana-mcp:8000
           env:
             - name: GRAFANA_URL
               value: http://kube-prometheus-stack-grafana.observability.svc.cluster.local

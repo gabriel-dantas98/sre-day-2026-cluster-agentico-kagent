@@ -8,6 +8,12 @@ grafana:
     enabled: false
   service:
     type: ClusterIP
+  # generate_deeplink lê appUrl de /api/frontend/settings (root_url).
+  # Sem isso o MCP devolve http://localhost:3000/...
+  grafana.ini:
+    server:
+      root_url: https://grafana.sre-day.gdantas.com.br
+      domain: grafana.sre-day.gdantas.com.br
   sidecar:
     dashboards:
       enabled: true
