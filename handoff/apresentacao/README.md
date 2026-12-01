@@ -10,7 +10,7 @@ Esta pasta é uma cópia (não um move) dos assets prontos para montar o deck (p
 
 | pasta | origem | o quê |
 | --- | --- | --- |
-| [`video/`](video/) | `demo/video/full-demo.mp4` | demo curta, 1920×1080, **2 min 43 s**, sem áudio (substitui o corte de 28/11) |
+| [`video/`](video/) | `demo/video/full-demo.mp4` | demo curta, 1920×1080, **3 min 01 s**, sem áudio (substitui o corte de 28/11) |
 | [`talk-demo/`](talk-demo/) | `slides/assets/talk-demo/` | prints da demo nova: UI, 3 perguntas, página ao vivo, traces |
 | [`kagent-ui/`](kagent-ui/) | `slides/assets/kagent-ui/` | prints anteriores da UI (lista, tools, chat do Bugadeiro, MCP, sessões) |
 | [`langfuse/`](langfuse/) | `slides/assets/langfuse/` | traces e dashboards de custo (01–10, de antes desta regravação) |
@@ -25,7 +25,7 @@ Cada subpasta tem um `CONTEXT.md` descrevendo os arquivos.
 Pedido do Gabs (30/11): menos passos, applies na ordem dos slides, chat na UI, o agente publica o nginx, depois o Langfuse.
 
 1. **O que o Helm sobe.** O cluster já tem o chart (`kagent install --namespace kagent --profile minimal`). O vídeo *não* reinstala: mostra `helm list` (kagent, kagent-crds, substrate), os pods em `kagent` (controller, UI, tools/MCP, Postgres) e os CRDs `*.kagent.dev` / `*.ate.dev`.
-2. **`kubectl apply` na ordem dos slides**, com um cut por arquivo: ModelConfig `primeiro-modelo` → AgentTemplate → RemoteMCPServer `primeiro-tools` → namespace `demo-palestra` + IngressClass `alb-public` (ALB **separado**, público) → Agent `primeiro-agente` por último.
+2. **`kubectl apply` na ordem dos slides**, com um cut por arquivo: ModelConfig `primeiro-modelo` → AgentTemplate → RemoteMCPServer `primeiro-tools` → namespace `demo-palestra` + IngressClass `alb-public` (ALB **separado**, público) → ConfigMap da skill `palestra-page` → Agent `primeiro-agente` por último.
 3. **UI do kagent + kubectl.** Sem curl. Dashboard, Agents, Models, MCP Servers, e um chat novo com `primeiro-agente`.
 4. **Três perguntas no chat:** (1) nodes Ready e o que tem em `demo-palestra` (só leitura); (2) tools do MCP `primeiro-tools`, sem consultar o cluster; (3) o próprio agente sobe um nginx com a página da palestra e publica em https://palestra.sre-day.gdantas.com.br, usando a skill de design `palestra-page` (logo oficial do SREday, cor `#713660`, Montserrat/Roboto). Identidade em `demo/brand/`.
 5. **A página ao vivo** no navegador, depois os **traces dessas mensagens no Langfuse** (generate_content do `primeiro-agente`, tool `k8s_apply_manifest`, tokens e custo).
@@ -44,11 +44,11 @@ Numeração baseada no deck atual; ajustar se os slides tiverem mudado.
 | `talk-demo/02-agentes.png` e/ou `kagent-ui/01-lista-agentes.png` | ~13 (agentes no cluster) |
 | `kagent-ui/02-detalhe-bugadeiro-tools.png` | ~16 (persona + tools) |
 | `talk-demo/06-q1-cluster.png`, `07-q2-mcp.png`, `08-q3-deploy.png` | bloco da demo (as 3 perguntas) |
-| `talk-demo/09-palestra.png` | a página no ar (corte v2, layout simples) |
+| `talk-demo/09-palestra.png` | a página no ar (logo oficial do SREday) |
 | `talk-demo/12-palestra-skill-preview.png` e `13-palestra-com-url.png` | landing com logo oficial + URL (skill de design) |
 | `talk-demo/10-langfuse-lista.png`, `11-langfuse-detalhe.png` | traces da demo |
 | `langfuse/06–10` | dashboards de custo por agente, sessão, usuário |
-| `video/full-demo.mp4` | bloco de demo (2 min 43 s) |
+| `video/full-demo.mp4` | bloco de demo (3 min 01 s) |
 | `cenas/*` | vinhetas / transições; ver `CONTEXT.md` de cenas |
 | `demo/argo-ui-*.png` | só se o deck ainda tiver o bloco de Argo Events (saiu desta demo) |
 
@@ -60,8 +60,8 @@ Numeração baseada no deck atual; ajustar se os slides tiverem mudado.
 
 ## Lacunas úteis para quem monta o deck
 
-- Corte cru: os zooms do vídeo anterior não foram refeitos.
-- O clip da página ao vivo é o conteúdo (Playwright), **sem a barra de endereço do Chrome**. A URL aparece no card “a página no ar”, na resposta do Q3 e neste README.
+- Corte cru nos trechos de terminal e no chat; na página ao vivo há zoom leve e barra de endereço composta (`https://palestra.sre-day.gdantas.com.br`).
+- O IP atual do Mac pode estar fora do allowlist do ALB da plataforma (kagent/langfuse/grafana). A gravação da UI do kagent usou `kubectl port-forward`. Não abrir `0.0.0.0/0` nesse ALB; no dia da talk, incluir o IP do local (e o do Mac, se for apresentar de lá).
 - No Langfuse, Input/Output de algumas generations aparece como `undefined` (tokens, custo e latência vêm corretos; o tool `k8s_apply_manifest` também).
 - Spans HTTP do `kagent-controller` (`POST /mcp`, `CreateSession`, `SendMessage`) não têm nome de agente; o dashboard mostra essas linhas com custo $0. Traces antigos (antes do processor `transform/langfuse`) aparecem como `n/a`.
 - A tabela nativa de Sessions ainda pode mostrar Total $0.00; o custo por sessão está no dashboard customizado e na API de metrics.

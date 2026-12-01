@@ -114,7 +114,7 @@ if (which === 'probe') {
       await page.getByRole('button', { name: /^Send$/i }).click();
       await wait(page, 2000);
       try {
-        await waitUntilIdle(page, beforeLen, 240000);
+        await waitUntilIdle(page, beforeLen, 480000);
       } catch (e) {
         await page.screenshot({ path: OUT + `talk-kagent-q${idx}-timeout.png` });
         throw e;
@@ -133,7 +133,7 @@ if (which === 'probe') {
   const { browser, ctx, page } = await launch();
   try {
     const base = process.env.KAGENT_URL || 'https://kagent.sre-day.gdantas.com.br';
-    await page.goto(base); await wait(page, 3000);
+    await page.goto(base, { waitUntil: 'domcontentloaded', timeout: 60000 }); await wait(page, 3000);
     await page.getByText('Agents', { exact: true }).first().click();
     await wait(page, 2000);
     await page.getByText('primeiro-agente').first().click();
@@ -149,7 +149,7 @@ if (which === 'probe') {
     const beforeLen = await page.evaluate(() => document.body.innerText.length);
     await page.getByRole('button', { name: /^Send$/i }).click();
     await wait(page, 2000);
-    await waitUntilIdle(page, beforeLen, 240000);
+    await waitUntilIdle(page, beforeLen, 480000);
     await page.getByPlaceholder(/Ask the agent something/i).scrollIntoViewIfNeeded();
     await wait(page, 2500);
     await page.screenshot({ path: OUT + 'talk-kagent-q3.png' });

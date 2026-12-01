@@ -1,6 +1,6 @@
 # Demo completa (vídeo) · Cluster Agêntico com kagent
 
-**Vídeo da talk (atual):** [`video/full-demo.mp4`](video/full-demo.mp4) (1920×1080, **2 min 43 s**, sem áudio). Gravado em 30/11/2026 (America/Sao_Paulo) no EKS `sre-day-kagent`, tudo real. Roteiro curto: [`talk-demo/README.md`](talk-demo/README.md) e `./demo/talk-demo.sh`.
+**Vídeo da talk (atual):** [`video/full-demo.mp4`](video/full-demo.mp4) (1920×1080, **3 min 01 s**, sem áudio). Q3 e a landing com logo oficial foram regravados em 01/12/2026 (America/Sao_Paulo); o restante é do corte de 30/11. Roteiro curto: [`talk-demo/README.md`](talk-demo/README.md) e `./demo/talk-demo.sh`.
 
 O texto abaixo documenta o roteiro *anterior* (28/11, com curl, scale e Argo Events / vigia-ui). Foi substituído no vídeo; os scripts `full-demo.sh` e `record/record.sh` permanecem no repo caso precisem ser revisitados.
 
