@@ -1,0 +1,33 @@
+# Namespace da demo + IngressClass pública (ALB próprio, separado do da plataforma).
+# inboundCIDRs 0.0.0.0/0 vale só deste ALB; kagent/grafana/langfuse ficam no group sre-day, allowlist de sempre.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: demo-palestra
+  labels: { sre-day.3dantas.dev/demo: talk-demo }
+---
+apiVersion: eks.amazonaws.com/v1
+kind: IngressClassParams
+metadata:
+  name: alb-public
+  labels: { sre-day.3dantas.dev/demo: talk-demo }
+spec:
+  scheme: internet-facing
+  group:
+    name: sre-day-palestra
+  inboundCIDRs:
+    - 0.0.0.0/0
+  certificateARNs:
+    - arn:aws:acm:us-east-1:216287962757:certificate/ced8840a-733d-4351-b072-bd5d1d31968f
+---
+apiVersion: networking.k8s.io/v1
+kind: IngressClass
+metadata:
+  name: alb-public
+  labels: { sre-day.3dantas.dev/demo: talk-demo }
+spec:
+  controller: eks.amazonaws.com/alb
+  parameters:
+    apiGroup: eks.amazonaws.com
+    kind: IngressClassParams
+    name: alb-public

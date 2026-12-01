@@ -1,6 +1,8 @@
 # Demo completa (vídeo) · Cluster Agêntico com kagent
 
-Vídeo final: [`video/full-demo.mp4`](video/full-demo.mp4) (1920x1080, ~4min37s, sem áudio). Gravado em 28/11/2026 no EKS `sre-day-kagent`, tudo real (nada simulado).
+**Vídeo da talk (atual):** [`video/full-demo.mp4`](video/full-demo.mp4) (1920×1080, **2 min 43 s**, sem áudio). Gravado em 30/11/2026 (America/Sao_Paulo) no EKS `sre-day-kagent`, tudo real. Roteiro curto: [`talk-demo/README.md`](talk-demo/README.md) e `./demo/talk-demo.sh`.
+
+O texto abaixo documenta o roteiro *anterior* (28/11, com curl, scale e Argo Events / vigia-ui). Foi substituído no vídeo; os scripts `full-demo.sh` e `record/record.sh` permanecem no repo caso precisem ser revisitados.
 
 | passo | o que aparece |
 | --- | --- |

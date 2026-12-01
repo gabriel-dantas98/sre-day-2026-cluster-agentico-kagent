@@ -1,0 +1,11 @@
+# De onde vêm as tools: MCP server do kagent-tools (Kubernetes).
+apiVersion: api.kagent.dev/v1alpha3
+kind: RemoteMCPServer
+metadata:
+  name: primeiro-tools
+  namespace: kagent
+  labels: { sre-day.3dantas.dev/demo: talk-demo }
+spec:
+  description: Tools de Kubernetes do kagent-tools (demo do primeiro agente).
+  url: http://kagent-tools.kagent.svc.cluster.local:8084/mcp
+  protocol: STREAMABLE_HTTP
