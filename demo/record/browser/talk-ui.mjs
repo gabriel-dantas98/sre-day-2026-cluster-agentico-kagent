@@ -1,6 +1,7 @@
 // Grava a parte de UI da talk-demo (1920x1080, tema escuro):
 //   node talk-ui.mjs probe     -> só abre a UI e tira prints (descobrir seletores)
 //   node talk-ui.mjs kagent    -> dashboard + agentes criados + chat (3 perguntas)
+//   node talk-ui.mjs kagent-q3 -> só a pergunta do deploy (recorte v2.1)
 //   node talk-ui.mjs palestra  -> a página pública (depois do deploy)
 //   node talk-ui.mjs langfuse  -> traces das mensagens (LANGFUSE_EMAIL/PASSWORD no env, nunca na tela)
 import { chromium } from 'playwright';
@@ -127,6 +128,35 @@ if (which === 'probe') {
     await wait(page, 4000);
   } finally {
     await save(ctx, browser, 'kagent');
+  }
+} else if (which === 'kagent-q3') {
+  const { browser, ctx, page } = await launch();
+  try {
+    const base = process.env.KAGENT_URL || 'https://kagent.sre-day.gdantas.com.br';
+    await page.goto(base); await wait(page, 3000);
+    await page.getByText('Agents', { exact: true }).first().click();
+    await wait(page, 2000);
+    await page.getByText('primeiro-agente').first().click();
+    await wait(page, 2500);
+    const newChat = page.getByText('New chat', { exact: true }).first();
+    if (await newChat.count()) { await newChat.click(); await wait(page, 1500); }
+    const q = 'sobe um nginx no demo-palestra com uma página da palestra do Gabriel no SRE Day e publica em https://palestra.sre-day.gdantas.com.br usando o IngressClass alb-public. usa a skill palestra-page.';
+    console.error('enviando Q3');
+    const input = page.getByPlaceholder(/Ask the agent something/i);
+    await input.click();
+    await input.fill(q);
+    await wait(page, 400);
+    const beforeLen = await page.evaluate(() => document.body.innerText.length);
+    await page.getByRole('button', { name: /^Send$/i }).click();
+    await wait(page, 2000);
+    await waitUntilIdle(page, beforeLen, 240000);
+    await page.getByPlaceholder(/Ask the agent something/i).scrollIntoViewIfNeeded();
+    await wait(page, 2500);
+    await page.screenshot({ path: OUT + 'talk-kagent-q3.png' });
+    console.error('ok Q3');
+    await wait(page, 4000);
+  } finally {
+    await save(ctx, browser, 'kagent-q3');
   }
 } else if (which === 'palestra') {
   const resolver = dns.getServers();

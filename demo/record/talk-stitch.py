@@ -44,9 +44,16 @@ add_image(card("00-intro"), 3.5)
 add_image(card("01"), 2.2); add_clip(need("talk-step1.mp4"))
 add_image(card("02"), 2.2); add_clip(need("talk-step2.mp4"))
 add_image(card("03"), 2.2); add_clip(need("talk-step3.mp4"))
-add_clip(need("browser-kagent.webm"), start=0.5)
-# página é estática: não usar freeze-trim (cortaria em ~2 s). pula o 1.º frame preto.
-add_image(card("05"), 2.2); add_clip(need("browser-palestra.webm"), start=1.0, end=8.0)
+# Q1+Q2 do clip original; a partir de 41.5s entra o Q3 antigo (página feia) — cortar antes
+add_clip(need("browser-kagent.webm"), start=0.5, end=41.5)
+q3 = need("browser-kagent-q3.webm")
+if os.path.exists(q3):
+    add_image(card("04b"), 2.2)
+    add_clip(q3, start=0.5)
+page = need("browser-palestra-chrome.mp4")
+if not os.path.exists(page):
+    page = need("browser-palestra.webm")
+add_image(card("05"), 2.2); add_clip(page, start=0.0, end=None)
 # começa depois do login (email na tela) e termina no detalhe com k8s_apply_manifest
 add_image(card("06"), 2.2); add_clip(need("browser-langfuse.webm"), start=7.0, end=24.0)
 add_image(card("99-outro"), 4)

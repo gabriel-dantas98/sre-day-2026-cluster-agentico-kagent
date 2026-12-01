@@ -19,3 +19,9 @@ Prints da demo curta gravada em 30/11/2026 (America/Sao_Paulo) no EKS `sre-day-k
 Sem senhas na tela. No Langfuse, Input/Output de algumas generations aparece `undefined` (tokens, custo, latência e o tool call vêm corretos).
 
 O roteiro reproduzível está em `demo/talk-demo/README.md` e `demo/talk-demo.sh`.
+
+| `12-palestra-skill-preview.png` | preview da landing com logo oficial do SREday, cores `#713660`, 16h30 (template da skill `palestra-page`) | após o Q3 |
+| `13-palestra-com-url.png` | a mesma página com a barra de endereço `https://palestra.sre-day.gdantas.com.br` | após o Q3 |
+
+A skill de design (`demo/talk-demo/skills/palestra-page/`, instalada no cluster como ConfigMap `palestra-page-skill`) é o que o agente deve usar no deploy. Identidade oficial em `demo/brand/` (site/repo do SREday). O kagent 1.0.1 só aceita skills via OCI com digest; git/S3 bloqueiam o Golden Actor, por isso a instalação na demo é o ConfigMap + o systemPrompt do AgentTemplate.
+

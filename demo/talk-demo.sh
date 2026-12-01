@@ -50,6 +50,9 @@ step2() { title "2/3 · aplicando os YAMLs, na ordem dos slides"
   p "kubectl apply -f $DIR/03-remotemcpserver.yaml"
   yaml "o resto" "namespace demo-palestra + IngressClass pública (ALB separado)" 04-resto.yaml
   p "kubectl apply -f $DIR/04-resto.yaml"
+  say "skill de design: ConfigMap com o HTML e o logo oficial do SREday"
+  p "kubectl apply -f $DIR/06-palestra-page-skill.yaml"
+  p "kubectl -n demo-palestra get configmap palestra-page-skill"
   yaml "Agent" "por último: template + harness = o agente de fato" 05-agent.yaml
   p "kubectl apply -f $DIR/05-agent.yaml"
   p "kubectl -n kagent wait agent/primeiro-agente --for=condition=Ready --timeout=180s"

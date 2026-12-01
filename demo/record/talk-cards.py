@@ -15,6 +15,7 @@ CARDS = {
     "02": ("2 · os YAMLs, na ordem dos slides", "ModelConfig → AgentTemplate → MCP + IngressClass → Agent", "passo 2"),
     "03": ("3 · o que criamos, na UI", "kagent UI + kubectl  ·  sem curl", "passo 3"),
     "04": ("4 · três perguntas", "cluster  ·  MCP  ·  o agente publica a página da palestra", "passo 4"),
+    "04b": ("o agente publica a página", "skill de design com o logo oficial do SREday", "passo 4"),
     "05": ("a página no ar", "https://palestra.sre-day.gdantas.com.br", "ao vivo"),
     "06": ("5 · traces no Langfuse", "as mesmas mensagens, com tokens, custo e tool calls", "passo 5"),
     "99-outro": ("obrigado!", "github.com/gabriel-dantas98/sre-day-2026-cluster-agentico-kagent", "@gdantas"),

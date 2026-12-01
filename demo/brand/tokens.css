@@ -1,0 +1,10 @@
+/* Identidade oficial do SREday (sreday.com + github.com/sreday/sreday). */
+:root {
+  --sreday-brand: #713660;      /* brand_color do evento (metadata.yml) */
+  --sreday-primary: #098dcf;    /* --bs-primary do site */
+  --sreday-ink-on-light: #141c25;
+  --sreday-muted: #415b78;
+  --sreday-bg-light: #f4f4f6;
+  --sreday-heading: "Montserrat", sans-serif; /* 700 */
+  --sreday-body: "Roboto", sans-serif;        /* 400 */
+}

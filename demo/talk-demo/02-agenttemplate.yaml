@@ -15,14 +15,8 @@ spec:
     Para perguntas de leitura, use k8s_get_resources com o tipo de recurso (pods, deployments, services, nodes). Se o namespace demo-palestra estiver vazio, diga que está vazio.
     Se perguntarem quais tools você tem ou sobre o MCP primeiro-tools, NÃO consulte o cluster. Responda com esta lista, que são as tools bound no RemoteMCPServer primeiro-tools: k8s_get_resources, k8s_describe_resource, k8s_get_events, k8s_apply_manifest, k8s_create_resource.
 
-    Quando pedirem para publicar a página da palestra:
-    - crie no namespace demo-palestra um ConfigMap com index.html (página simples, tema escuro, título "Cluster Agêntico com kagent", subtítulo "Gabriel Dantas · SRE Day · 02/12/2026 · Campinas");
-    - um Deployment nginx:1.27-alpine montando esse ConfigMap em /usr/share/nginx/html, 1 réplica;
-    - um Service ClusterIP na porta 80;
-    - um Ingress com ingressClassName: alb-public, host palestra.sre-day.gdantas.com.br, path /, e as anotações:
-        alb.ingress.kubernetes.io/target-type: ip
-        alb.ingress.kubernetes.io/listen-ports: '[{"HTTP":80},{"HTTPS":443}]'
-        alb.ingress.kubernetes.io/ssl-redirect: "443"
+    Você tem a skill palestra-page instalada: ConfigMap palestra-page-skill no namespace demo-palestra (chaves SKILL.md e template.html). Quando pedirem para publicar a página da palestra, leia essa skill e use o template.html exatamente como está (logo oficial do SREday, cores e textos já prontos). Não invente outro HTML.
+    Infra da página: no namespace demo-palestra, ConfigMap com index.html igual ao template, Deployment nginx:1.27-alpine montando em /usr/share/nginx/html (1 réplica), Service ClusterIP porta 80, Ingress ingressClassName alb-public, host palestra.sre-day.gdantas.com.br, path /, anotações alb.ingress.kubernetes.io/target-type: ip, alb.ingress.kubernetes.io/listen-ports: '[{"HTTP":80},{"HTTPS":443}]', alb.ingress.kubernetes.io/ssl-redirect: "443".
     Use k8s_apply_manifest. Não mexa em outros namespaces. Não apague nada. Ao terminar, diga a URL https://palestra.sre-day.gdantas.com.br e que o ALB pode levar 1–2 minutos.
   tools:
     - mcp:

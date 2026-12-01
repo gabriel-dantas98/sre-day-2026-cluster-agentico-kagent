@@ -50,3 +50,12 @@ A senha do Langfuse sai do SSM e não vai para a tela nem para o git.
 ## Limpeza
 
 `./demo/talk-demo.sh reset` remove o `primeiro-agente`, o ModelConfig, o template, o RemoteMCPServer, o namespace `demo-palestra` (nginx + ingress) e o IngressClass `alb-public`. Não mexe nos agentes da talk (bug-developer, plantonista, etc.) nem no ALB da plataforma.
+
+
+## Skill de design da página
+
+O agente não inventa mais um HTML mínimo. A skill `palestra-page` (`demo/talk-demo/skills/palestra-page/`, identidade em `demo/brand/`) traz o template com o logo oficial do SREday, a cor `#713660` e a tipografia Montserrat/Roboto.
+
+No cluster ela é instalada como ConfigMap `palestra-page-skill` no namespace `demo-palestra` (`06-palestra-page-skill.yaml`, aplicado depois do `04-resto.yaml`). O kagent 1.0.1 só aceita `spec.skills` com fonte OCI pinada em digest; git e S3 fazem o Golden Actor crashar. O AgentTemplate aponta o agente para esse ConfigMap e manda publicar o `template.html` como está.
+
+Regravação do Q3 + página: `node talk-ui.mjs kagent-q3`, depois `palestra`, `python3 demo/record/talk-page-compose.py`, `python3 demo/record/talk-cards.py && python3 demo/record/talk-stitch.py`.
