@@ -1,7 +1,7 @@
 # SRE Day 2026 — plataforma de demo kagent em EKS Auto Mode
 
 Esqueleto Terraform + Helm para a talk de **2 de dezembro de 2026**.  
-**Não rode `terraform apply` sem o OK explícito do Gabs.** Isso cria recursos pagos na conta AWS.
+`terraform apply` cria recursos pagos na conta AWS. A faixa de custo está no fim deste arquivo.
 
 Baseado no exemplo oficial de Auto Mode do `terraform-aws-modules/eks` e no walkthrough da AWS: [ml-cluster-setup-tf](https://docs.aws.amazon.com/eks/latest/userguide/ml-cluster-setup-tf.html) (pasta `auto-mode`).
 
@@ -37,8 +37,8 @@ flowchart TB
     ESO[External Secrets Operator]
     EDNS[ExternalDNS]
     PROM[kube-prometheus-stack]
-    OTEL[OTel Collector]
-    OP[OTel Operator]
+    OTEL[OpenTelemetry Collector]
+    OP[OpenTelemetry Operator]
     UI --> CTRL[kagent controller]
     CTRL --> OTEL
     OTEL -->|OTLP HTTP /api/public/otel| LF
@@ -95,7 +95,7 @@ Parâmetros padrão: `/sre-day/kagent/openai` (obrigatório) e `/sre-day/kagent/
 | kagent + kagent-crds | 1.0.1 |
 | Grafana Tempo (opcional) | 3.2.1 |
 | Terraform CLI | >= 1.10.0, < 2.0.0 (locking nativo S3; Mac do Gabs: 1.16.0); provider aws `~> 6.59` |
-| State remoto | S3 `sre-day-2026-tfstate-216287962757` / `eks-demo/terraform.tfstate` (`use_lockfile`, sem DynamoDB) |
+| State remoto | S3, nome em `backend.hcl` (exemplo `sre-day-2026-tfstate-123456789012`) / `eks-demo/terraform.tfstate` (`use_lockfile`, sem DynamoDB) |
 
 ## Langfuse: opção enxuta
 
@@ -109,35 +109,37 @@ Senhas do Langfuse nascem em `random_password` e ficam só no state (gitignorado
 
 ## State remoto (S3, locking nativo)
 
-O state da plataforma fica no bucket `sre-day-2026-tfstate-216287962757`
-(`eks-demo/terraform.tfstate`, `encrypt=true`, `use_lockfile=true`). Não há
-tabela DynamoDB. O bucket é criado pelo stack em [`bootstrap/`](bootstrap/),
-cujo state é **local** (ovo-e-galinha). Detalhes, `prevent_destroy` e ordem
-de teardown: [bootstrap/README.md](bootstrap/README.md).
+O state da plataforma fica no bucket nomeado em `backend.hcl`
+(exemplo `sre-day-2026-tfstate-123456789012`; `eks-demo/terraform.tfstate`,
+`encrypt=true`, `use_lockfile=true`). Não há tabela DynamoDB. O bucket é
+criado pelo stack em [`bootstrap/`](bootstrap/), cujo state é **local**
+(ovo-e-galinha). O nome do bucket não vai no `backend.tf`: `terraform init
+-backend-config=backend.hcl`. Detalhes, `prevent_destroy` e ordem de
+teardown: [bootstrap/README.md](bootstrap/README.md).
 
 Commitar `.terraform.lock.hcl` (eks-demo e bootstrap). Só rode
 `terraform init -upgrade` de propósito.
 
-## Ordem de deploy (quando houver OK)
+## Ordem de deploy
 
-Nada disso foi executado neste esqueleto além de `fmt` / `validate` / `plan`.
-**Não rode `apply` sem o OK explícito do Gabs.**
+`terraform apply` cria a plataforma. Veja o custo no fim deste arquivo.
 
 ```bash
 # 1) bucket de state (state local em bootstrap/)
 cd bootstrap
-cp terraform.tfvars.example terraform.tfvars   # os defaults já servem
+cp terraform.tfvars.example terraform.tfvars   # ajuste bucket_name; o exemplo é 123456789012
 terraform init
-terraform apply    # só com OK
+terraform apply
 cd ..
 
 # 2) plataforma (state no bucket)
 cp terraform.tfvars.example terraform.tfvars
+cp backend.hcl.example backend.hcl   # o mesmo bucket_name
 # domínio pretendido: sre-day.gdantas.com.br + zone_id da zona delegada
 # preencha allowed_cidrs e endpoint_public_access_cidrs com o seu IP/32
 # se for usar DNS, a delegação NS tem que existir:
 #   dig NS sre-day.gdantas.com.br +short
-terraform init
+terraform init -backend-config=backend.hcl
 # Se o provider Helm reclamar na primeira vez (cluster ainda não existe):
 terraform apply -target=module.vpc -target=module.eks
 terraform apply
@@ -153,7 +155,7 @@ aws eks update-kubeconfig --region us-east-1 --name sre-day-kagent --alias sre-d
 
 1. VPC + NAT único + EKS Auto Mode (`system`; pool geral nosso `demo` em `nodepools.tf`, `m5a.large`; `general-purpose` gerenciado desligado por padrão, `keep_builtin_general_pool`) + Pod Identity agent.
 2. IAM Pod Identity, bucket S3, ACM (se houver domínio).
-3. cert-manager → clickhouse-operator → External Secrets / ExternalDNS / kube-prometheus-stack → OTel operator + collector → Langfuse → `platform-extras` (IngressClass, Ingresses, ClusterSecretStore, ExternalSecret).
+3. cert-manager → clickhouse-operator → External Secrets / ExternalDNS / kube-prometheus-stack → OpenTelemetry operator + collector → Langfuse → `platform-extras` (IngressClass, Ingresses, ClusterSecretStore, ExternalSecret).
 4. CLI `kagent install` com `values/kagent.yaml` (ModelConfig OpenAI + tracing no collector).
 5. Chaves de projeto do Langfuse no collector (o export OTLP só autentica depois desse passo).
 

@@ -36,12 +36,15 @@ enable_helm_apps = true
 
 # kagent chart/model pins live in values/kagent.yaml and scripts/install-kagent.sh
 
+# E-mail do admin inicial do Langfuse (headless init). O default do código é you@example.com.
+# langfuse_init_user_email = "you@example.com"
+
 # The IAM principal that runs terraform apply gets cluster-admin (kubectl).
 enable_cluster_creator_admin_permissions = true
 # Extra principals (not the creator), if you kubectl with another role later:
 # access_entries = {
 #   gabs = {
-#     principal_arn = "arn:aws:iam::216287962757:user/EXAMPLE"
+#     principal_arn = "arn:aws:iam::123456789012:user/EXAMPLE"
 #     policy_associations = {
 #       admin = {
 #         policy_arn = "arn:aws:eks::aws:cluster-access-policy/AmazonEKSClusterAdminPolicy"

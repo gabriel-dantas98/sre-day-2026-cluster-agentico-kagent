@@ -1,3 +1,0 @@
-Saved: [forasteiro-front-v1-raw.png](/workspace/sre-day-2026/art/codex-tests/forasteiro-front/forasteiro-front-v1-raw.png)
-
-Forasteiro faces forward with an oversized portal-ring helmet framing a cyan visor, charcoal armor, white highlights, broad shoulders, empty clenched fists, and heavy boots. The sprite has chunky pixel edges and a transparent background, preserved in the generated 1254×1254 PNG.

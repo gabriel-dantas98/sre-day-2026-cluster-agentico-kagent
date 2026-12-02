@@ -6,10 +6,10 @@ Teardown feito com OK do Gabs. **119 recursos destruídos**, `terraform destroy`
 
 ## O que sobreviveu (não precisa recriar)
 
-- Zona pública `sre-day.gdantas.com.br` (`Z03072423W1E75J969L43`) — era só *data source*. Ficaram NS + SOA. O ápice `gdantas.com.br` não entra neste stack.
-- Bucket de state `sre-day-2026-tfstate-216287962757` (`eks-demo/terraform.tfstate`, locking nativo). O stack `eks-demo/bootstrap/` tem `prevent_destroy` — **não destrua**.
+- Zona pública delegada (na talk, `sre-day.gdantas.com.br`) — era só *data source*. Ficaram NS + SOA. O ápice não entra neste stack. O zone id: `aws route53 list-hosted-zones-by-name`.
+- Bucket de state, nome em `backend.hcl` e em `bootstrap/terraform.tfvars` (exemplo `sre-day-2026-tfstate-123456789012`, chave `eks-demo/terraform.tfstate`, locking nativo). O stack `eks-demo/bootstrap/` tem `prevent_destroy`. Se o bucket já existe, o `bucket_name` do tfvars tem que ser o nome atual: o default do código agora é o exemplo, de propósito.
 - SSM `/sre-day/kagent/openai` e `/sre-day/kagent/anthropic` (criados por `scripts/put-secrets.sh`, fora deste Terraform). Só rode o script se algum parâmetro sumir.
-- `terraform.tfvars` no Mac: `~/sre-day-2026/eks-demo/terraform.tfvars` (gitignorado). Cópia de segurança (não commitar): `~/sre-day-2026-backup/eks-demo/terraform.tfvars` e `/workspace/sre-day-2026-backup/` no box. State pré-destroy também está nesses backups (serial 42).
+- `terraform.tfvars`, `backend.hcl` e o state local do bootstrap ficam fora do git. Guarde a sua cópia. Não commite.
 
 ## O que nasce de novo no apply
 
@@ -21,32 +21,29 @@ Teardown feito com OK do Gabs. **119 recursos destruídos**, `terraform destroy`
 
 ## Onde operar
 
-No Mac do Gabs (`73edb476`, `~/sre-day-2026`). Essa pasta **não é git repo**. O código canônico está em `main` deste repositório. Antes do apply, sincronize `eks-demo/` (e `demo/`) com o `main` — alguns scripts/README no Mac estavam atrás; os `.tf` do apply anterior estavam iguais ao repo.
+O código canônico é o `main` deste repositório.
 
-`allowed_cidrs` no tfvars: `189.68.46.233/32` (casa) e `45.184.142.187/32` (fora). Se o IP público mudou, atualize **antes** do apply (e de novo se mudar no venue).
+`allowed_cidrs` no tfvars: o seu IP público `/32` (casa e venue). Exemplo de documentação: `203.0.113.10/32`. Se o IP mudar, atualize antes do apply.
 
 ## Ordem (29/11)
 
 ```bash
 # 0) sessão AWS (expira com frequência)
-aws sts get-caller-identity    # conta 216287962757
+aws sts get-caller-identity    # a conta de backend.hcl / expected_account_id
 # se falhar: aws login   (ou o fluxo que o Gabs já usa nesta conta)
 
 # 1) DNS da subzona delegada (a validação do ACM falha em 10 min se isso estiver quebrado)
 dig NS sre-day.gdantas.com.br +short
 
-# 2) tfvars no lugar, CIDRs conferidos
-ls ~/sre-day-2026/eks-demo/terraform.tfvars
-# se faltar: cp ~/sre-day-2026-backup/eks-demo/terraform.tfvars ~/sre-day-2026/eks-demo/
-
-cd ~/sre-day-2026/eks-demo
-# use o código do main (copie do clone git ou do box /workspace/sre-day-2026)
+# 2) tfvars e backend.hcl no lugar (gitignored), CIDRs conferidos
+cd eks-demo
+test -f terraform.tfvars && test -f backend.hcl
 
 # 3) plataforma
-terraform init
+terraform init -backend-config=backend.hcl
 # Se o provider Helm reclamar na primeira vez (cluster ainda não existe):
 #   terraform apply -target=module.vpc -target=module.eks
-terraform apply    # só com o OK de ligar de novo; cria recursos pagos
+terraform apply    # cria recursos pagos
 
 aws eks update-kubeconfig --region us-east-1 --name sre-day-kagent --alias sre-day
 ./scripts/validate-cluster.sh   # read-only
@@ -85,13 +82,13 @@ Hosts, quando o ExternalDNS e o ACM terminarem: `https://kagent.sre-day.gdantas.
 
 Se o ALB recusar o IP: conferir `allowed_cidrs` / `IngressClassParams` `inboundCIDRs`. Fallback: `kubectl port-forward -n kagent svc/kagent-ui 8082:8080`.
 
-## O que o Gabs precisa fazer amanhã
+## Antes do apply
 
-1. Estar com a sessão AWS válida (`aws login` se `sts` falhar).
-2. Confirmar o IP público e, se mudou, editar `allowed_cidrs` no tfvars (não commitar).
-3. Autorizar/acompanhar o `terraform apply` (já pediu para ligar de novo no dia 29/11).
-4. Pegar o **novo** login do Langfuse no SSM (a senha antiga morreu no destroy).
+1. Sessão AWS válida (`aws login` se `sts` falhar).
+2. IP público atual em `allowed_cidrs` no tfvars (não commitar).
+3. `terraform apply` só se a conta e o custo estiverem certos.
+4. Login novo do Langfuse no SSM (a senha anterior morreu no destroy de 28/11).
 
-Não mexer no bootstrap / bucket de state. Teardown de novo só com OK explícito (`eks-demo/scripts/teardown.sh`).
+Deixe o bucket de state. Teardown: `eks-demo/scripts/teardown.sh`.
 
-Export do cluster pré-destroy (YAML sem Secrets): `~/sre-day-2026-backup/cluster-export/` no Mac e `cluster-export.tar.gz` no box. Os manifests canônicos já estão no repo (`demo/`, `eks-demo/demo/`, `eks-demo/argo-events/`).
+Os manifests canônicos estão no repo (`demo/`, `eks-demo/demo/`, `eks-demo/argo-events/`).

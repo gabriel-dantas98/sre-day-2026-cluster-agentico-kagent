@@ -6,14 +6,22 @@ art/codex-tests/gifs/make_idle.py (bob, piscada, traço de cada bot), mas sem o
 fundo chapado: o GIF fica transparente e assenta no fundo escuro do Operator.
 Gera também um PNG estático (quadro 0) para prefers-reduced-motion.
 
+O scratch art/codex-tests não vem no clone. Os GIFs publicados estão em assets/agents/.
+
 Uso: python3 slides/deck/tools/make_agent_gifs.py   (só Pillow)
 """
 import sys
 from pathlib import Path
-from PIL import Image
 
 REPO = Path(__file__).resolve().parents[3]
 ART = REPO / "art/codex-tests"
+if not (ART / "gifs" / "make_idle.py").is_file():
+    raise SystemExit(
+        "art/codex-tests não está neste clone. Use os GIFs em assets/agents/."
+    )
+
+from PIL import Image  # noqa: E402
+
 sys.path.insert(0, str(ART / "gifs"))
 import make_idle as mi  # noqa: E402
 

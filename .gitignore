@@ -22,3 +22,11 @@ secrets/
 __pycache__/
 *.pyc
 site/
+
+# Bucket de state traz o account id. Copie de eks-demo/backend.hcl.example.
+backend.hcl
+*.tfplan
+*.plan
+node_modules/
+*.safetensors
+demo/record/out/

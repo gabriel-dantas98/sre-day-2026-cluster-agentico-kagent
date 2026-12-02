@@ -11,7 +11,7 @@ Vídeo resultante: `demo/video/full-demo.mp4`, 1920×1080, sem áudio, **2 min 4
    1. `01-modelconfig.yaml` — qual LLM (a chave é um Secret, só o nome aparece)
    2. `02-agenttemplate.yaml` — prompt + modelo + tools
    3. `03-remotemcpserver.yaml` — MCP (`primeiro-tools` → kagent-tools)
-   4. `04-resto.yaml` — namespace `demo-palestra` + IngressClass `alb-public` (ALB **separado** do da plataforma, público `0.0.0.0/0`; kagent/grafana/langfuse continuam no allowlist)
+   4. `04-resto.yaml` — namespace `demo-palestra` + IngressClass `alb-public` (ALB **separado** do da plataforma, público `0.0.0.0/0`; kagent/grafana/langfuse continuam no allowlist). O `certificateARNs` do arquivo é um exemplo (`123456789012`); troque pelo `terraform output -raw acm_certificate_arn` antes do apply.
    5. `05-agent.yaml` — o Agent, por último
 3. **UI do kagent + kubectl.** Sem curl. Mostrar o que foi criado (Agents, Models, MCP Servers) e abrir um chat novo com `primeiro-agente`.
 4. **Três perguntas no chat:**

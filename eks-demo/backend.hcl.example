@@ -1,0 +1,6 @@
+# Copie para backend.hcl (gitignored) e ajuste o bucket.
+# terraform init -backend-config=backend.hcl
+#
+# O nome tem que ser o mesmo de bootstrap/terraform.tfvars (bucket_name).
+# 123456789012 é conta de exemplo, não uma conta real.
+bucket = "sre-day-2026-tfstate-123456789012"

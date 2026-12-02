@@ -18,7 +18,7 @@ locals {
 variable "langfuse_init_user_email" {
   description = "E-mail do usuário inicial (admin) do Langfuse, criado pelo headless init."
   type        = string
-  default     = "sre-day@gdantas.com.br"
+  default     = "you@example.com"
 }
 
 resource "random_uuid" "langfuse_public_key" {}

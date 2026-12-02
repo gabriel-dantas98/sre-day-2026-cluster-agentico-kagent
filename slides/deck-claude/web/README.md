@@ -66,7 +66,7 @@ Tudo respeita `prefers-reduced-motion`: sem transições, contagem ou digitaçã
 
 ## Agentes (GIFs)
 
-`assets/agents/<id>.gif` (loop curto, fundo transparente) + `<id>.png` (quadro estático). Gerados de `art/codex-tests/*-front` com as animações de `art/codex-tests/gifs/make_idle.py`:
+`assets/agents/<id>.gif` (loop curto, fundo transparente) + `<id>.png` (quadro estático). O scratch de geração (`art/codex-tests/`) não está no clone; estes arquivos são a versão publicada:
 
 | id no cluster | nome no palco | animação |
 |---|---|---|
@@ -76,7 +76,7 @@ Tudo respeita `prefers-reduced-motion`: sem transições, contagem ou digitaçã
 | `sre` | Helm | leme gira |
 | `sao-jeronimo` | Jerônimo | páginas do livro mexem |
 
-Regerar: `python3 slides/deck/tools/make_agent_gifs.py` (só Pillow).
+Regerar exige o scratch `art/codex-tests/`, que não vem no clone. Use os GIFs desta pasta.
 
 ## Hook com o Mac
 

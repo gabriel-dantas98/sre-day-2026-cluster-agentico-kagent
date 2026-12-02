@@ -11,3 +11,5 @@ O catálogo completo, com o que olhar primeiro e qual estilo usar nos slides, es
 - `grid-v2.png` / `grid-v2.gif` — comparação no estilo Medabots (v2)
 - `medabots/` — ilustrações; `harness/` + `pixel-medabots/` — sprites determinísticos
 - `g1/` e `pixel/` — v1 (G1), mantida para comparar
+
+Scratch de geração (renders crus, rodada antiga e pesos de LoRA) não está no clone. Os GIFs do deck estão em `slides/deck/assets/agents/`.

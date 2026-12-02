@@ -9,7 +9,7 @@ em `../backend.tf`) grava um arquivo `.tflock` no próprio bucket.
 
 ## O que o bucket tem
 
-- Nome padrão: `sre-day-2026-tfstate-216287962757` (conta `216287962757`, região `us-east-1`)
+- Nome: o `bucket_name` do tfvars. O exemplo é `sre-day-2026-tfstate-123456789012` (conta de exemplo `123456789012`, região `us-east-1`). Se o bucket já existe, use o nome atual no tfvars. O `expected_account_id` vazio não trava o plan; preencha para recusar outra conta.
 - Versionamento
 - SSE-S3 (AES256)
 - Block Public Access (os quatro)
@@ -19,20 +19,24 @@ em `../backend.tf`) grava um arquivo `.tflock` no próprio bucket.
 - `lifecycle.prevent_destroy = true` no bucket — um `terraform destroy` deste
   stack **falha de propósito**. O bucket deve sobreviver ao teardown da demo.
 
-## Ordem (só com OK do Gabs)
+## Ordem
+
+`terraform apply` cria um bucket (e, no passo 2, a plataforma inteira). É recurso pago.
 
 ```bash
 # 1) este stack (state local)
 cd bootstrap
+cp terraform.tfvars.example terraform.tfvars   # bucket_name único
 terraform init
 terraform plan
-terraform apply    # só com OK — cria o bucket
+terraform apply
 cd ..
 
 # 2) plataforma (state no bucket, locking nativo)
-terraform init     # agora usa ../backend.tf
+cp backend.hcl.example backend.hcl             # o mesmo bucket
+terraform init -backend-config=backend.hcl
 terraform plan
-terraform apply    # só com OK
+terraform apply
 ```
 
 Teardown: **primeiro** destrua o eks-demo (`../scripts/teardown.sh`), **depois**

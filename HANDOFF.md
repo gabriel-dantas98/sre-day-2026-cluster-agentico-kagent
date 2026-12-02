@@ -1,13 +1,13 @@
 # HANDOFF — SRE Day 2026 (talk 02/12)
 
-Dump de 28/11/2026 (America/Sao_Paulo) para outro agente continuar. Sem segredos neste arquivo nem no repo.
+Dump de 28/11/2026 (America/Sao_Paulo) para outro agente continuar. Sem segredo neste arquivo. O guia para quem clona é o README da raiz.
 
 - Talk: **Cluster Agêntico com kagent**, SRE Day, 2 de dezembro de 2026, Campinas.
 - Repo canônico: [gabriel-dantas98/sre-day-2026-cluster-agentico-kagent](https://github.com/gabriel-dantas98/sre-day-2026-cluster-agentico-kagent), branch `main`.
-- Pasta de assets para o agente da apresentação: [`handoff/apresentacao/`](handoff/apresentacao/README.md).
+- Assets da apresentação: vídeo em `demo/video/full-demo.mp4`, prints em `slides/assets/`, cenas em `slides/deck/assets/scenes/`, marca em `demo/brand/`. A cópia em `handoff/apresentacao/` saiu (era duplicata).
 - Cluster: EKS `sre-day-kagent`, us-east-1 — **derrubado em 28/11/2026 21:38 (America/Sao_Paulo)** com OK do Gabs (119 recursos, destroy exit 0, sem sobras de ALB/NAT/EIP/VPC). Religar: [`REBUILD.md`](REBUILD.md). UIs (quando subir de novo): https://kagent.sre-day.gdantas.com.br e https://langfuse.sre-day.gdantas.com.br (projeto `sre-day-kagent`).
 - **Teardown do cluster só com OK explícito do Gabs.**
-- Operar o cluster a partir do Mac do Gabs (`73edb476`, `~/sre-day-2026`): **não é git repo**, não tem Makefile. Sessão `aws login` expira com frequência. Não passar tokens a outros agentes.
+- Sessão `aws login` expira com frequência. Não passar tokens a outros agentes. `terraform.tfvars` e kubeconfig ficam fora do git.
 - Backups (tfvars + state pré-destroy, **não commitar**): `~/sre-day-2026-backup/` no Mac e `/workspace/sre-day-2026-backup/` no box.
 
 ## O que já está no main
@@ -47,8 +47,6 @@ A pasta `~/sre-day-2026` no Mac foi comparada com o repo (sem `terraform.tfvars`
 
 ## Esboço de ensaio (completar na #11)
 
-Gabs sai quarta ~06:00 da Barra Funda. Hotel Assay Plaza: cancelamento grátis até 29/11/2026 23:59 (America/Sao_Paulo) — só avisar, não cancelar sem OK.
-
 1. **Ordem dos slides:** `slides/deck/slides/*.md`. Preview https://sre-day-2026-deck.vercel.app (deploy pode estar preso na #5). Encaixar prints (#4) antes do ensaio final.
 2. **Vídeo:** `demo/video/full-demo.mp4`, na ordem helm → controllers → CRDs → `primeiro-agente` → chat leitura/scale em `demo-agente/web` → Argo Events + `demo-ui` → prints do Langfuse. Tudo gravado de verdade no cluster.
 3. **Recovery:** `./demo/full-demo.sh reset` limpa a demo (não é teardown). Se o ingress falhar, conferir IP na allowlist (#10) ou `kubectl port-forward -n kagent svc/kagent-ui 8082:8080`. Teardown/apply da plataforma: `eks-demo/scripts/`, **só com OK**.
@@ -56,4 +54,4 @@ Gabs sai quarta ~06:00 da Barra Funda. Hotel Assay Plaza: cancelamento grátis a
 ## Regras
 
 - Não commitar `terraform.tfvars`, `*.tfstate`, `.terraform/`, kubeconfig, `.env` ou chaves (SSM `/sre-day/kagent/*` inclusive).
-- Não enviar para cliente, não publicar, não comprar (Fal, hotel) e não derrubar o cluster sem OK do Gabs.
+- Não comprar crédito (Fal ou outro) e não derrubar um cluster alheio. `terraform apply` / `destroy` criam ou apagam recurso pago.

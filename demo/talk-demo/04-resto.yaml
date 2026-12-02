@@ -18,7 +18,9 @@ spec:
   inboundCIDRs:
     - 0.0.0.0/0
   certificateARNs:
-    - arn:aws:acm:us-east-1:216287962757:certificate/ced8840a-733d-4351-b072-bd5d1d31968f
+    # Troque pelo `terraform output -raw acm_certificate_arn` da sua conta.
+    # Exemplo: arn:aws:acm:us-east-1:123456789012:certificate/00000000-0000-0000-0000-000000000000
+    - arn:aws:acm:us-east-1:123456789012:certificate/00000000-0000-0000-0000-000000000000
 ---
 apiVersion: networking.k8s.io/v1
 kind: IngressClass

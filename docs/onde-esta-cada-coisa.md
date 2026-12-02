@@ -4,7 +4,7 @@ Mapa do que roda no EKS `sre-day-kagent` (us-east-1) e de onde isso é declarado
 
 Quase toda a plataforma entra por **Helm no Terraform** (`helm_release` em `eks-demo/helm-*.tf`). Argo CD existe, mas no cluster só sincroniza o **demo-nginx** — não é um app-of-apps da plataforma (isso só aparece no branch `wip/gitops-slides-local`, que não está aplicado). kagent, Argo Events e os agentes foram instalados por **script / `kubectl apply`**, fora do state do Terraform.
 
-**Não rode `terraform apply` nem altere o cluster sem o OK do Gabs.**
+`terraform apply` cria recurso pago. Veja o custo em [`eks-demo/README.md`](../eks-demo/README.md).
 
 ## Tabela
 

@@ -11,9 +11,20 @@ variable "aws_profile" {
 }
 
 variable "bucket_name" {
-  description = "Globally unique S3 bucket name for Terraform state. Must match eks-demo/backend.tf."
+  description = "Globally unique S3 bucket name for Terraform state. Must match the bucket in eks-demo/backend.hcl. Example: sre-day-2026-tfstate-123456789012."
   type        = string
-  default     = "sre-day-2026-tfstate-216287962757"
+  default     = "sre-day-2026-tfstate-123456789012"
+}
+
+variable "expected_account_id" {
+  description = "If set, plan fails when the caller is a different account. 12 digits. Example: 123456789012. Empty skips the check."
+  type        = string
+  default     = ""
+
+  validation {
+    condition     = var.expected_account_id == "" || can(regex("^[0-9]{12}$", var.expected_account_id))
+    error_message = "expected_account_id must be 12 digits or empty."
+  }
 }
 
 variable "noncurrent_version_expiration_days" {

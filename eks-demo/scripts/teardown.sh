@@ -66,4 +66,4 @@ echo "  aws ec2 describe-nat-gateways --filter Name=state,Values=available,pendi
 echo "  aws ec2 describe-volumes --region $REGION --filters Name=tag:eks:eks-cluster-name,Values=$CLUSTER"
 echo "  aws s3 ls | grep ${CLUSTER}-langfuse || true"
 echo "SSM parameters ${SSM_PREFIX:-/sre-day/kagent}/* are NOT deleted (you created them with put-secrets.sh)."
-echo "State bucket sre-day-2026-tfstate-216287962757 (bootstrap/) is NOT deleted. Keep it unless you explicitly remove prevent_destroy and destroy that stack last."
+echo "State bucket (bootstrap/, name in backend.hcl) is NOT deleted. Keep it unless you explicitly remove prevent_destroy and destroy that stack last."

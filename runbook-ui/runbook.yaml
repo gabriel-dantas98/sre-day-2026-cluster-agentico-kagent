@@ -16,7 +16,8 @@ vars:
   REGION: us-east-1
   CLUSTER: sre-day-kagent
   DOMAIN: sre-day.gdantas.com.br
-  STATE_BUCKET: sre-day-2026-tfstate-216287962757
+  # Exemplo. Troque pelo bucket de eks-demo/backend.hcl.
+  STATE_BUCKET: sre-day-2026-tfstate-123456789012
   EKS_DIR: ${REPO}/eks-demo
   NS_KAGENT: kagent
   NS_OBS: observability
@@ -84,7 +85,7 @@ sections:
           echo "gd@platform:~$ aws sts get-caller-identity"; sleep 0.4
           echo "---------------------------------------------------------"
           echo "|                  GetCallerIdentity                    |"
-          echo "| Account |  216287962757 (dry)                         |"
+          echo "| Account |  123456789012 (dry)                         |"
           echo "---------------------------------------------------------"
       - id: tools
         title: versões das CLIs

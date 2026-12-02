@@ -16,7 +16,7 @@ data "aws_caller_identity" "current" {}
 
 check "expected_account" {
   assert {
-    condition     = data.aws_caller_identity.current.account_id == "216287962757"
-    error_message = "backend.tf and the default bucket name assume account 216287962757. Update both if this is a different account."
+    condition     = var.expected_account_id == "" || data.aws_caller_identity.current.account_id == var.expected_account_id
+    error_message = "Caller account does not match expected_account_id. Set it in terraform.tfvars (example: 123456789012) or leave it empty to skip."
   }
 }
