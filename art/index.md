@@ -101,11 +101,11 @@ A v1 (G1 + pixel livre) ficou em `g1/` e `pixel/`. A referência certa é **Meda
 
 Abra primeiro:
 
-- [`grid-v2.png`](grid-v2.png) — 6 linhas × 3 colunas: ilustração Medabots | sprite do harness (layout explodido GBA) | faixa do idle
-- [`grid-v2.gif`](grid-v2.gif) — os 6 idles do harness juntos
+- [`grid-v2.png`](grid-v2.png) — comparação do estilo
+- [`grid-v2.gif`](grid-v2.gif) — idles juntos
 - [`medabots/contact-sheet.png`](medabots/contact-sheet.png)
 - [`pixel-medabots/contact-sheet.png`](pixel-medabots/contact-sheet.png)
-- Harness: [`harness/README.md`](harness/README.md) — `python3 catalog.py && python3 render.py`
-- Fontes das sprite sheets (só URLs; os PNGs não vão pro git): [`harness/SOURCES.md`](harness/SOURCES.md)
+
+As sprite sheets de referência (Medabots / Medabots AX) e o harness medido a partir delas não estão neste repositório.
 
 Callsigns iguais: Fuso, Vigia, Grafos, Helm, Forasteiro, Jerônimo.

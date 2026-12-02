@@ -1,7 +1,7 @@
 # AX side-sprite style spec (v4)
 
-Derived from the 32 Medabots AX Side GIFs in `art/refs/medabots-ax/`
-(style reference only; do not copy official characters).
+Medidas de estilo tiradas de sprites laterais de Medabots AX.
+Esses arquivos de referência não estão neste repositório. Não copie personagem oficial.
 
 Gabs’s compact orange/red example GIF was attached in the parent chat
 (`…ad873cdb.gif`, described as ~90px, big round shoulders, gold head
