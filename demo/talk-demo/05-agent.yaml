@@ -1,0 +1,13 @@
+# O Agent de fato. Template + Harness (runtime) = sandbox no Agent Substrate.
+apiVersion: api.kagent.dev/v1alpha3
+kind: Agent
+metadata:
+  name: primeiro-agente
+  namespace: kagent
+  labels: { sre-day.3dantas.dev/demo: talk-demo }
+spec:
+  template:
+    ref:
+      name: primeiro-agente
+  harnessRef:
+    name: kagent-harness

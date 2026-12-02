@@ -1,0 +1,13 @@
+apiVersion: api.kagent.dev/v1alpha3
+kind: RemoteMCPServer
+metadata:
+  name: sao-jeronimo-runbooks
+  namespace: kagent
+  labels:
+    sre-day.3dantas.dev/step: "08"
+spec:
+  description: Runbooks da equipe (RAG lexical) via MCP search_runbooks.
+  url: http://sao-jeronimo-rag.demo-sre.svc.cluster.local:8000/mcp
+  protocol: STREAMABLE_HTTP
+  allowedNamespaces:
+    from: Same

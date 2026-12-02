@@ -1,0 +1,14 @@
+apiVersion: api.kagent.dev/v1alpha3
+kind: Agent
+metadata:
+  name: sre-observability
+  namespace: kagent
+  labels:
+    sre-day.3dantas.dev/step: "05"
+    sre-day.3dantas.dev/persona: sre-observability
+spec:
+  template:
+    ref:
+      name: sre-observability
+  harnessRef:
+    name: kagent-harness

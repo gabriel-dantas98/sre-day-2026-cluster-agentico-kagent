@@ -1,0 +1,578 @@
+# gd · runbook — Cluster Agêntico com kagent (SRE Day, 02/12/2026)
+# Fonte única das células. Edite aqui, recarregue a página: a ordem é a do arquivo.
+#
+# célula shell: id, title, run, [danger: apply|destroy], [live: true], [agent], [stdin], [cwd], [timeout], [dry]
+#   danger apply   -> botão de confirmar antes de rodar (o servidor também recusa sem confirmação)
+#   danger destroy -> precisa digitar 'destroy'
+#   live: true     -> só lê / é idempotente; foi validada contra o cluster de verdade
+#   dry            -> saída simulada no modo RUNBOOK_MODE=dry (sem dry, o servidor imprime os comandos)
+# célula markdown: id, type: markdown, text
+# célula chat: id, type: chat (painel que fala A2A com um agente)
+title: Cluster Agêntico com kagent
+subtitle: runbook ao vivo · SRE Day · 02/12 · 16h30
+
+vars:
+  CTX: sre-day
+  REGION: us-east-1
+  CLUSTER: sre-day-kagent
+  DOMAIN: sre-day.gdantas.com.br
+  # Exemplo. Troque pelo bucket de eks-demo/backend.hcl.
+  STATE_BUCKET: sre-day-2026-tfstate-123456789012
+  EKS_DIR: ${REPO}/eks-demo
+  NS_KAGENT: kagent
+  NS_OBS: observability
+  ARGO_NS: argocd
+  ARGO_APP: demo-nginx
+
+chat:
+  # A2A pelo gateway do controller (kagent 1.0): POST /agents/{ns}/{agent}, A2A-Version 1.0
+  path: /agents/kagent/{agent}
+  protocol: "1.0"
+  headers: { A2A-Version: "1.0" }
+  namespace: kagent
+  service: kagent-controller
+  service_port: 8083
+  local_port: 18083
+  timeout: 180
+  agents: [bug-developer, plantonista, sre-observability, sre, sao-jeronimo]
+
+agents:
+  - { id: bug-developer,     name: Bugadeiro, sprite: bugadeiro,  role: "dev júnior, tools de leitura · Claude" }
+  - { id: plantonista,       name: Vigia,     sprite: vigia,      role: "on-call, escritas com HITL · OpenAI" }
+  - { id: sre-observability, name: Grafos,    sprite: grafos,     role: "PromQL + Grafana MCP · OpenAI" }
+  - { id: sre,               name: Helm,      sprite: helm,       role: "orquestrador com especialistas como tools" }
+  - { id: a2a-visitor,       name: Forasteiro, sprite: forasteiro, role: "agente externo via A2A" }
+  - { id: sao-jeronimo,      name: Jerônimo,  sprite: jeronimo,   role: "runbooks via MCP · Claude" }
+
+# colado antes de cada célula shell (não aparece no código da célula; botão "prelude" mostra)
+prelude: |
+  set -uo pipefail
+  k() { kubectl --context "$CTX" "$@"; }
+  PF_PIDS=()
+  trap 'for p in "${PF_PIDS[@]:-}"; do [ -n "$p" ] && kill "$p" 2>/dev/null; done' EXIT
+  # pf <namespace> <svc> <porta-local> <porta-remota>: port-forward que morre junto com a célula
+  pf() {
+    kubectl --context "$CTX" -n "$1" port-forward "svc/$2" "$3:$4" >/dev/null 2>&1 &
+    PF_PIDS+=("$!")
+    for _ in $(seq 1 40); do (exec 3<>"/dev/tcp/127.0.0.1/$3") 2>/dev/null && return 0; sleep 0.25; done
+    echo "port-forward $1/$2 não abriu" >&2; return 1
+  }
+
+sections:
+  # ------------------------------------------------------------------ 0
+  - id: s0
+    eyebrow: "// PREREQS"
+    title: A chave na porta
+    icon: secrets
+    lede: "é como conferir se a chave serve antes de sair de casa. credencial AWS e CLIs na versão certa. onde quebra: SSO expirado, e aí tudo abaixo falha com erro de credencial."
+    cells:
+      - id: intro
+        type: markdown
+        text: |
+          ### como usar
+          - cada célula tem **rodar**; **▶▶ daqui** roda dela até o fim e para na primeira falha.
+          - célula `escreve` pede confirmação; `destrói` só libera depois de digitar `destroy`.
+          - o selo `read-only` marca o que só lê: dá pra rodar sem medo no palco.
+          - tudo fica gravado: use o histórico da célula ou a sessão no topo para ver de novo.
+      - id: aws-sts
+        title: quem sou eu na AWS
+        live: true
+        run: |
+          aws sts get-caller-identity --output table
+          echo
+          echo "região: $REGION · cluster: $CLUSTER · contexto kube: $CTX"
+        dry: |
+          echo "gd@platform:~$ aws sts get-caller-identity"; sleep 0.4
+          echo "---------------------------------------------------------"
+          echo "|                  GetCallerIdentity                    |"
+          echo "| Account |  123456789012 (dry)                         |"
+          echo "---------------------------------------------------------"
+      - id: tools
+        title: versões das CLIs
+        live: true
+        run: |
+          aws --version 2>&1
+          terraform version | head -1
+          kubectl version --client 2>&1 | head -1
+          helm version --short 2>&1
+          command -v kagent >/dev/null && kagent version 2>&1 | head -2 || echo "kagent CLI: não instalada (ok, só o install usa)"
+          python3 --version
+      - id: repo-state
+        title: onde está o repo e o tfvars
+        live: true
+        run: |
+          echo "REPO     = $REPO"
+          echo "EKS_DIR  = $EKS_DIR"
+          ls "$EKS_DIR" | head -40
+          test -f "$EKS_DIR/terraform.tfvars" && echo "terraform.tfvars: presente (não exibido)" || echo "terraform.tfvars: AUSENTE, copie de terraform.tfvars.example"
+
+  # ------------------------------------------------------------------ 1
+  - id: s1
+    eyebrow: "// TERRAFORM STATE"
+    title: O cartório do state
+    icon: terraform
+    lede: "é como o cartório que guarda a escritura: ninguém constrói sem registrar lá. um bucket S3 versionado, com lock nativo (use_lockfile), sem DynamoDB. onde quebra: se o bucket some, o Terraform esquece o que criou. por isso prevent_destroy."
+    cells:
+      - id: bootstrap-check
+        title: o bucket de state já existe?
+        live: true
+        run: |
+          aws s3api head-bucket --bucket "$STATE_BUCKET" --region "$REGION" && echo "bucket $STATE_BUCKET: existe"
+          aws s3api get-bucket-versioning --bucket "$STATE_BUCKET" --query Status --output text
+          aws s3api list-object-versions --bucket "$STATE_BUCKET" --prefix eks-demo/ --max-items 3 --query 'Versions[].{key:Key,size:Size,modified:LastModified}' --output table
+      - id: bootstrap-plan
+        title: terraform plan do bootstrap
+        run: |
+          cd "$EKS_DIR/bootstrap"
+          terraform init -input=false
+          terraform plan -input=false -lock=false
+      - id: bootstrap-apply
+        title: criar o bucket de state
+        danger: apply
+        run: |
+          cd "$EKS_DIR/bootstrap"
+          terraform apply -input=false -auto-approve
+
+  # ------------------------------------------------------------------ 2
+  - id: s2
+    eyebrow: "// EKS DEMO"
+    title: O canteiro de obras
+    icon: container
+    lede: "é como montar o canteiro antes da obra: VPC, EKS Auto Mode, ExternalDNS, ESO, Prometheus, Langfuse. tudo em um apply, uns 20 minutos. onde quebra: custa dinheiro por hora e o endpoint público só aceita o IP do tfvars."
+    cells:
+      - id: eks-init
+        title: terraform init (backend S3)
+        run: |
+          cd "$EKS_DIR"
+          terraform init -input=false
+      - id: eks-plan
+        title: terraform plan
+        run: |
+          cd "$EKS_DIR"
+          terraform plan -input=false -out=tfplan -lock=false 2>&1 | tail -80
+        timeout: 1200
+      - id: eks-apply
+        title: terraform apply (cria o cluster, cobra por hora)
+        danger: apply
+        timeout: 3600
+        run: |
+          cd "$EKS_DIR"
+          terraform apply -input=false -auto-approve
+      - id: eks-outputs
+        title: outputs do Terraform
+        live: true
+        run: |
+          cd "$EKS_DIR"
+          terraform output 2>&1 | head -40
+
+  # ------------------------------------------------------------------ 3
+  - id: s3
+    eyebrow: "// KUBECTL + VALIDAÇÃO"
+    title: O check-up do carro
+    icon: kubernetes
+    lede: "é como o check-up antes da viagem: nó, pod, volume, DNS, tudo no verde antes de subir o palco. validate-cluster.sh só lê. onde quebra: ele não prova que o agente responde direito, só que a infra de pé."
+    cells:
+      - id: kubeconfig
+        title: update-kubeconfig (alias sre-day)
+        live: true
+        run: |
+          aws eks update-kubeconfig --region "$REGION" --name "$CLUSTER" --alias "$CTX"
+          k config current-context
+          k cluster-info 2>&1 | sed 's/\x1b\[[0-9;]*m//g' | head -3
+      - id: nodes
+        title: nodes
+        live: true
+        run: |
+          k get nodes -o wide
+      - id: pods-bad
+        title: pods fora do Running/Succeeded
+        live: true
+        run: |
+          out="$(k get pods -A --field-selector=status.phase!=Running,status.phase!=Succeeded --no-headers 2>&1)"
+          if [ -z "$out" ]; then echo "nenhum pod fora do ar"; else echo "$out"; fi
+          echo
+          echo "total de pods: $(k get pods -A --no-headers | wc -l | tr -d ' ')"
+          echo "com restart > 0:"
+          k get pods -A --no-headers | awk '$5+0>0 {print "  " $1 "/" $2 "  restarts=" $5}' | head -20
+      - id: validate
+        title: validate-cluster.sh (read-only)
+        live: true
+        timeout: 600
+        run: |
+          cd "$EKS_DIR"
+          KUBE_CONTEXT="$CTX" ./scripts/validate-cluster.sh
+
+  # ------------------------------------------------------------------ 4
+  - id: s4
+    eyebrow: "// OBSERVABILIDADE"
+    title: Painel, caixa-preta e GPS
+    icon: prometheus
+    lede: "é como o painel do carro: Prometheus mede, Grafana mostra, Alertmanager buzina. aqui a gente vê target, faz PromQL e dispara um alerta de teste de verdade. onde quebra: alerta de teste não prova que o roteamento até o Slack funciona."
+    cells:
+      - id: obs-pods
+        title: pods do namespace observability
+        live: true
+        run: |
+          k -n "$NS_OBS" get pods
+      - id: prom-targets
+        title: Prometheus targets (up/down por job)
+        live: true
+        run: |
+          pf "$NS_OBS" kube-prometheus-stack-prometheus 19090 9090 || exit 1
+          curl -sS --max-time 15 http://127.0.0.1:19090/api/v1/targets | python3 -c '
+          import json,sys,collections
+          d=json.load(sys.stdin)["data"]["activeTargets"]
+          jobs=collections.defaultdict(lambda:[0,0]); down=[]
+          for t in d:
+              j=t["labels"].get("job","?"); jobs[j][1]+=1
+              if t["health"]=="up": jobs[j][0]+=1
+              else: down.append((j,t["scrapeUrl"],t.get("lastError","")[:80]))
+          print("%-42s %s" % ("job","up/total"))
+          for j,(u,n) in sorted(jobs.items()): print("%-42s %d/%d %s" % (j,u,n,"" if u==n else "<- atenção"))
+          print()
+          up=sum(v[0] for v in jobs.values()); tot=sum(v[1] for v in jobs.values())
+          print("targets up: %d de %d" % (up,tot))
+          for x in down[:10]: print("DOWN", *x)
+          sys.exit(0 if up>0 else 1)
+          '
+      - id: promql
+        title: PromQL (métricas chegando)
+        live: true
+        run: |
+          pf "$NS_OBS" kube-prometheus-stack-prometheus 19090 9090 || exit 1
+          q() {
+            printf '%-58s ' "$1"
+            curl -sS --max-time 15 -G http://127.0.0.1:19090/api/v1/query --data-urlencode "query=$1" | python3 -c '
+          import json,sys
+          r=json.load(sys.stdin)["data"]["result"]
+          print(", ".join("%s%s" % (("{"+",".join("%s=%s"%kv for kv in x["metric"].items() if kv[0] in ("phase","namespace","condition"))+"} ") if x["metric"] else "", x["value"][1]) for x in r[:6]) or "sem série")
+          '
+          }
+          q 'count(up == 1)'
+          q 'sum(kube_node_status_condition{condition="Ready",status="true"})'
+          q 'sum by (phase) (kube_pod_status_phase)'
+          q 'count(kube_pod_container_status_ready == 1)'
+          q 'sum(rate(container_cpu_usage_seconds_total[5m]))'
+          q 'sum(container_memory_working_set_bytes) / 1024 / 1024 / 1024'
+      - id: grafana-health
+        title: Grafana health (público + in-cluster)
+        live: true
+        run: |
+          echo "público: https://grafana.$DOMAIN/api/health"
+          curl -sS --max-time 15 "https://grafana.$DOMAIN/api/health" || echo "(sem acesso público: seu IP está no allowlist do ALB?)"
+          echo; echo
+          echo "in-cluster (port-forward):"
+          pf "$NS_OBS" kube-prometheus-stack-grafana 13000 80 || exit 1
+          curl -sS --max-time 15 http://127.0.0.1:13000/api/health
+          echo
+      - id: alert-fire
+        title: disparar alerta de teste e ver no Alertmanager
+        live: true
+        run: |
+          pf "$NS_OBS" kube-prometheus-stack-alertmanager 19093 9093 || exit 1
+          python3 - <<'PY'
+          import json,urllib.request,datetime as dt
+          now=dt.datetime.now(dt.timezone.utc)
+          alert=[{"labels":{"alertname":"SreDayRunbookTest","severity":"info","source":"runbook-ui"},
+                  "annotations":{"summary":"alerta de teste do runbook (expira sozinho em 5 min)"},
+                  "startsAt":now.isoformat(),"endsAt":(now+dt.timedelta(minutes=5)).isoformat()}]
+          req=urllib.request.Request("http://127.0.0.1:19093/api/v2/alerts",data=json.dumps(alert).encode(),headers={"Content-Type":"application/json"})
+          print("POST /api/v2/alerts ->",urllib.request.urlopen(req,timeout=10).status)
+          PY
+          sleep 2
+          echo "alertas ativos no Alertmanager:"
+          curl -sS --max-time 10 http://127.0.0.1:19093/api/v2/alerts | python3 -c '
+          import json,sys
+          for a in json.load(sys.stdin):
+              print("  %-28s %-9s state=%s" % (a["labels"].get("alertname"),a["labels"].get("severity","-"),a["status"]["state"]))
+          '
+
+  # ------------------------------------------------------------------ 5
+  - id: s5
+    eyebrow: "// GITOPS"
+    title: O entregador que confere o pedido
+    icon: gitops
+    lede: "é como o entregador que só larga a caixa se bater com o pedido: o Argo CD compara o Git com o cluster e corrige a diferença. uma app nginx pequena (demo-apps/nginx) prova o ciclo. onde quebra: sync automático também aplica seu erro, rápido."
+    cells:
+      - id: argo-install
+        title: instalar o Argo CD + Application demo-nginx (install-argocd.sh)
+        danger: apply
+        timeout: 900
+        run: |
+          cd "$EKS_DIR"
+          ./scripts/install-argocd.sh
+      - id: argo-pods
+        title: pods do Argo CD
+        live: true
+        run: |
+          k -n "$ARGO_NS" get pods 2>&1
+          k get crd applications.argoproj.io >/dev/null 2>&1 || { echo "CRD applications.argoproj.io ausente: Argo CD ainda não instalado (célula acima)" >&2; exit 1; }
+          n=$(k -n "$ARGO_NS" get pods --no-headers 2>/dev/null | wc -l | tr -d ' ')
+          echo "pods no namespace $ARGO_NS: $n"
+          [ "$n" -gt 0 ]
+      - id: argo-apps
+        title: Applications
+        live: true
+        run: |
+          k get crd applications.argoproj.io >/dev/null 2>&1 || { echo "CRD applications.argoproj.io ausente: Argo CD ainda não instalado" >&2; exit 1; }
+          k -n "$ARGO_NS" get applications.argoproj.io -o wide
+          [ "$(k -n "$ARGO_NS" get applications.argoproj.io --no-headers 2>/dev/null | wc -l | tr -d ' ')" -gt 0 ] || { echo "nenhuma Application ainda (install-argocd.sh cria a demo-nginx)" >&2; exit 1; }
+      - id: argo-nginx
+        title: app demo-nginx (sync + health + pods)
+        live: true
+        run: |
+          k get crd applications.argoproj.io >/dev/null 2>&1 || { echo "Argo CD ainda não instalado" >&2; exit 1; }
+          k -n "$ARGO_NS" get applications.argoproj.io "$ARGO_APP" -o jsonpath='sync={.status.sync.status}  health={.status.health.status}  rev={.status.sync.revision}{"\n"}' || exit 1
+          ns="$(k -n "$ARGO_NS" get applications.argoproj.io "$ARGO_APP" -o jsonpath='{.spec.destination.namespace}')"
+          echo "namespace destino: $ns"
+          k -n "$ns" get deploy,po,svc
+          [ "$(k -n "$ARGO_NS" get applications.argoproj.io "$ARGO_APP" -o jsonpath='{.status.health.status}')" = Healthy ]
+
+  # ------------------------------------------------------------------ 6
+  - id: s6
+    eyebrow: "// KAGENT"
+    title: A escala do plantão
+    icon: on-call
+    lede: "é como montar a escala do plantão: primeiro as chaves de modelo, depois cada pessoa entra na escala, um YAML por vez. kubectl apply -f por arquivo, e no fim os agentes aparecem Ready. onde quebra: um Agent referencia template, harness e ModelConfig; se um faltar, ele fica NotReady."
+    cells:
+      - id: secrets-check
+        title: as chaves de modelo estão no SSM? (só metadados)
+        live: true
+        run: |
+          aws ssm describe-parameters --region "$REGION" --parameter-filters "Key=Name,Option=BeginsWith,Values=/sre-day/kagent" --query 'Parameters[].{Name:Name,Type:Type,LastModified:LastModified}' --output table
+          echo
+          k -n "$NS_KAGENT" get externalsecret 2>&1 | head
+          k -n "$NS_KAGENT" get secret kagent-openai -o name 2>&1
+      - id: put-secrets
+        title: put-secrets.sh (grava no SSM; OPENAI_API_KEY e ANTHROPIC_API_KEY vêm do ambiente)
+        danger: apply
+        stdin: "n\nn\n"
+        run: |
+          cd "$EKS_DIR"
+          if [ -z "${OPENAI_API_KEY:-}" ]; then echo "OPENAI_API_KEY não está no ambiente do servidor. exporte antes de subir o runbook-ui." >&2; exit 1; fi
+          # respostas 'n' no stdin: parâmetro que já existe NÃO é sobrescrito
+          ./scripts/put-secrets.sh
+      - id: kagent-status
+        title: kagent instalado? (pods + helm)
+        live: true
+        run: |
+          k -n "$NS_KAGENT" get pods
+          echo
+          helm --kube-context "$CTX" list -A 2>&1 | head
+          echo
+          k get crd 2>/dev/null | grep -i kagent | head -20
+      - id: userns
+        title: gVisor no Auto Mode (enable-userns.sh) - sem isso o golden build falha
+        danger: apply
+        run: |
+          cd "$EKS_DIR"
+          ./scripts/enable-userns.sh
+      - id: apply-harness
+        title: 00 · harness
+        danger: apply
+        run: |
+          cd "$EKS_DIR"
+          k apply -f demo/00-harness/kagent-harness.yaml
+      - id: apply-mc-openai
+        title: 02 · ModelConfig OpenAI
+        danger: apply
+        run: |
+          cd "$EKS_DIR"
+          k apply -f demo/02-modelconfigs/openai.yaml
+      - id: apply-es-anthropic
+        title: 02 · ExternalSecret Anthropic
+        danger: apply
+        run: |
+          cd "$EKS_DIR"
+          k apply -f demo/02-modelconfigs/externalsecret-anthropic.yaml
+      - id: apply-mc-anthropic
+        title: 02 · ModelConfig Anthropic
+        danger: apply
+        run: |
+          cd "$EKS_DIR"
+          k apply -f demo/02-modelconfigs/anthropic.yaml
+      - id: apply-bug-template
+        title: 03 · template bug-developer
+        agent: bug-developer
+        danger: apply
+        run: |
+          cd "$EKS_DIR"
+          k apply -f demo/03-bug-developer/template.yaml
+      - id: apply-bug-agent
+        title: 03 · agent bug-developer
+        agent: bug-developer
+        danger: apply
+        run: |
+          cd "$EKS_DIR"
+          k apply -f demo/03-bug-developer/agent.yaml
+      - id: apply-pl-template
+        title: 04 · template plantonista
+        agent: plantonista
+        danger: apply
+        run: |
+          cd "$EKS_DIR"
+          k apply -f demo/04-plantonista/template.yaml
+      - id: apply-pl-agent
+        title: 04 · agent plantonista
+        agent: plantonista
+        danger: apply
+        run: |
+          cd "$EKS_DIR"
+          k apply -f demo/04-plantonista/agent.yaml
+      - id: apply-obs-mcp
+        title: 05 · RemoteMCPServer do Grafana
+        agent: sre-observability
+        danger: apply
+        run: |
+          cd "$EKS_DIR"
+          k apply -f demo/05-sre-observability/remotemcpserver-grafana.yaml
+      - id: apply-obs-template
+        title: 05 · template sre-observability
+        agent: sre-observability
+        danger: apply
+        run: |
+          cd "$EKS_DIR"
+          k apply -f demo/05-sre-observability/template.yaml
+      - id: apply-obs-agent
+        title: 05 · agent sre-observability
+        agent: sre-observability
+        danger: apply
+        run: |
+          cd "$EKS_DIR"
+          k apply -f demo/05-sre-observability/agent.yaml
+      - id: apply-k8s-tpl
+        title: 06 · template k8s-agent
+        agent: sre
+        danger: apply
+        run: |
+          cd "$EKS_DIR"
+          k apply -f demo/06-specialists-as-tools/k8s-agent-template.yaml
+      - id: apply-obs-tpl
+        title: 06 · template observability-agent
+        agent: sre
+        danger: apply
+        run: |
+          cd "$EKS_DIR"
+          k apply -f demo/06-specialists-as-tools/observability-agent-template.yaml
+      - id: apply-sre
+        title: 06 · orquestrador sre
+        agent: sre
+        danger: apply
+        run: |
+          cd "$EKS_DIR"
+          k apply -f demo/06-specialists-as-tools/sre-orchestrator.yaml
+      - id: apply-sj-mcp
+        title: 08 · MCP de runbooks (precisa da imagem buildada)
+        agent: sao-jeronimo
+        danger: apply
+        run: |
+          cd "$EKS_DIR"
+          k apply -f demo/08-sao-jeronimo/deploy.yaml
+          k apply -f demo/08-sao-jeronimo/remotemcpserver.yaml
+      - id: apply-sj-agent
+        title: 08 · template sao-jeronimo
+        agent: sao-jeronimo
+        danger: apply
+        run: |
+          cd "$EKS_DIR"
+          k apply -f demo/08-sao-jeronimo/template.yaml
+      - id: agents-ready
+        title: agentes Ready?
+        live: true
+        run: |
+          k -n "$NS_KAGENT" get agents,agenttemplates,modelconfigs,harnesses,remotemcpservers 2>&1
+          echo
+          k -n "$NS_KAGENT" get pods
+
+  # ------------------------------------------------------------------ 7
+  - id: s7
+    eyebrow: "// HTTP + A2A"
+    title: O telefone do plantão
+    icon: portal
+    lede: "é como ligar pro plantonista: dá pra falar pela API do kagent (HTTP) ou direto no protocolo A2A, JSON-RPC SendMessage. o painel no fim faz a mesma chamada A2A e mostra a resposta. onde quebra: LLM demora, e agente com HITL pausa esperando aprovação."
+    cells:
+      - id: kagent-api
+        title: HTTP no controller - cada agente tem um agent card
+        live: true
+        run: |
+          pf "$NS_KAGENT" kagent-controller 18083 8083 || exit 1
+          for a in $(k -n "$NS_KAGENT" get agents.api.kagent.dev -o jsonpath='{range .items[*]}{.metadata.name}{"\n"}{end}'); do
+            code=$(curl -s -o /tmp/card.$$ -w '%{http_code}' --max-time 15 -H "A2A-Version: 1.0" "http://127.0.0.1:18083/agents/$NS_KAGENT/$a/.well-known/agent-card.json")
+            printf '%-20s GET /agents/%s/%s/.well-known/agent-card.json -> %s\n' "$a" "$NS_KAGENT" "$a" "$code"
+            if [ "$code" = 200 ]; then python3 -c 'import json;c=json.load(open("/tmp/card.'$$'"));print("   nome:",c.get("name"),"| skills:",len(c.get("skills",[])),"| interfaces:",[i.get("protocolBinding") for i in c.get("supportedInterfaces",[])])'; fi
+            [ "$code" = 409 ] && echo "   409: o agente existe mas ainda não tem revisão pronta (veja a célula 'agentes Ready?')"
+          done
+          rm -f /tmp/card.$$
+      - id: a2a-card
+        title: A2A - agent card completo de um agente (curl)
+        live: true
+        run: |
+          pf "$NS_KAGENT" kagent-controller 18083 8083 || exit 1
+          AGENT="${AGENT:-sre-observability}"
+          echo "GET /agents/$NS_KAGENT/$AGENT/.well-known/agent-card.json"
+          code=$(curl -sS --max-time 15 -o /tmp/card.$$ -w '%{http_code}' -H "A2A-Version: 1.0" "http://127.0.0.1:18083/agents/$NS_KAGENT/$AGENT/.well-known/agent-card.json")
+          echo "HTTP $code"
+          if [ "$code" = 200 ]; then python3 -m json.tool /tmp/card.$$ | head -60; else cat /tmp/card.$$; echo; fi
+          rm -f /tmp/card.$$
+          [ "$code" = 200 ]
+      - id: a2a-send
+        title: A2A - JSON-RPC SendMessage (curl)
+        live: true
+        timeout: 240
+        run: |
+          pf "$NS_KAGENT" kagent-controller 18083 8083 || exit 1
+          AGENT="${AGENT:-sre-observability}"
+          PROMPT="quantos nodes tem no cluster? responda em uma frase."
+          # A2A 1.0: o método JSON-RPC é SendMessage (message/send, nome do A2A 0.3, devolve -32601)
+          BODY="$(python3 -c 'import json,sys,uuid; print(json.dumps({"jsonrpc":"2.0","id":str(uuid.uuid4()),"method":"SendMessage","params":{"message":{"messageId":str(uuid.uuid4()),"role":"ROLE_USER","parts":[{"text":sys.argv[1]}]}}}))' "$PROMPT")"
+          echo "POST /agents/$NS_KAGENT/$AGENT"
+          echo "$BODY"
+          echo
+          curl -sS --max-time 200 -H "Content-Type: application/json" -H "A2A-Version: 1.0" -X POST "http://127.0.0.1:18083/agents/$NS_KAGENT/$AGENT" -d "$BODY" > /tmp/a2a.$$.json
+          python3 - /tmp/a2a.$$.json <<'PY'
+          import json,sys
+          d=json.load(open(sys.argv[1]))
+          if "error" in d:
+              print("erro JSON-RPC:",d["error"].get("code"),d["error"].get("message")); sys.exit(1)
+          t=d["result"].get("task",d["result"])
+          print("estado:",t.get("status",{}).get("state"))
+          for a in t.get("artifacts",[]):
+              for p in a.get("parts",[]):
+                  ty=p.get("metadata",{}).get("kagent.dev/a2a/part-type")
+                  if ty=="function_call": print("tool:",p["data"]["name"],json.dumps(p["data"].get("args",{}),ensure_ascii=False))
+          print("resposta:")
+          seen=set()
+          for a in t.get("artifacts",[])+[{"parts":t.get("status",{}).get("message",{}).get("parts",[])}]:
+              for p in a.get("parts",[]):
+                  x=p.get("text")
+                  if x and x not in seen and not p.get("metadata",{}).get("kagent.dev/a2a/part-type"): seen.add(x); print(" ",x)
+          print("(JSON completo: %d bytes)" % len(open(sys.argv[1]).read()))
+          PY
+          rc=$?; rm -f /tmp/a2a.$$.json; exit $rc
+      - id: chat
+        type: chat
+        title: conversar com um agente (A2A)
+
+  # ------------------------------------------------------------------ 8
+  - id: s8
+    eyebrow: "// TEARDOWN"
+    title: Apagar a luz ao sair
+    icon: autoscaling
+    lede: "é como apagar a luz ao sair da sala: o cluster custa por hora enquanto estiver de pé. o teardown remove ALB, volumes e o cluster; o bucket de state e a subzona ficam. onde quebra: apagou, apagou. dá pra recriar, mas são uns 20 minutos."
+    cells:
+      - id: teardown-preview
+        title: o que seria apagado (só leitura)
+        live: true
+        run: |
+          aws eks describe-cluster --region "$REGION" --name "$CLUSTER" --query 'cluster.{name:name,status:status,version:version}' --output table 2>&1
+          echo "ALBs k8s-*:"
+          aws elbv2 describe-load-balancers --region "$REGION" --query "LoadBalancers[?contains(LoadBalancerName,'k8s-')].LoadBalancerName" --output text
+          echo "PVCs:"; k get pvc -A --no-headers 2>&1 | wc -l | tr -d ' '
+      - id: teardown
+        title: teardown.sh (apaga o cluster)
+        danger: destroy
+        timeout: 3600
+        stdin: "{{typed}}"
+        run: |
+          cd "$EKS_DIR"
+          ./scripts/teardown.sh

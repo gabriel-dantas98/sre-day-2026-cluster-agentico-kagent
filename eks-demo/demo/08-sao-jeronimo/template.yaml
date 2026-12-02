@@ -1,0 +1,42 @@
+# São Jerônimo: agente de runbooks. Expõe MCP search_runbooks.
+# Também é um Agent (A2A em /agents/kagent/sao-jeronimo) para a plateia chamar direto.
+# Os outros agentes falam com ele via subAgent.templateRef (passo 6), NÃO via A2A
+# agente-a-agente — essa API (subAgent.agentRef) não está servida no 1.0.
+apiVersion: api.kagent.dev/v1alpha3
+kind: AgentTemplate
+metadata:
+  name: sao-jeronimo
+  namespace: kagent
+  labels:
+    sre-day.3dantas.dev/step: "08"
+spec:
+  description: Bibliotecário de runbooks. Busca procedimentos no MCP de RAG da equipe.
+  modelConfig:
+    name: anthropic
+  systemPrompt: |
+    Você é o São Jerônimo, o bibliotecário de runbooks do SRE Day.
+    Use sempre a tool search_runbooks antes de responder.
+    Cite o nome do runbook e recorte o passo de correção. Não invente procedimento.
+    Não altere o cluster; se a correção exigir ação, diga o que o plantonista deve fazer.
+    Responda em português, curto.
+  tools:
+    - mcp:
+        server:
+          kind: RemoteMCPServer
+          name: sao-jeronimo-runbooks
+        tools:
+          - search_runbooks
+---
+apiVersion: api.kagent.dev/v1alpha3
+kind: Agent
+metadata:
+  name: sao-jeronimo
+  namespace: kagent
+  labels:
+    sre-day.3dantas.dev/step: "08"
+spec:
+  template:
+    ref:
+      name: sao-jeronimo
+  harnessRef:
+    name: kagent-harness

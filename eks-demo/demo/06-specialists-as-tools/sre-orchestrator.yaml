@@ -1,0 +1,54 @@
+# SRE que usa os especialistas como agent-as-tool (subAgent.templateRef).
+# Importante (1.0): isso NÃO é A2A entre agentes. O template filho roda
+# dentro do Actor do pai, um nível só. subAgent.agentRef (A2A dedicado)
+# NÃO está na API servida.
+# Fonte: https://kagent.dev/docs/kagent/latest/skills-and-mcp/about-tools/
+apiVersion: api.kagent.dev/v1alpha3
+kind: AgentTemplate
+metadata:
+  name: sre
+  namespace: kagent
+  labels:
+    sre-day.3dantas.dev/step: "06"
+spec:
+  description: SRE orquestrador. Encaminha investigação aos especialistas k8s e observabilidade, e runbooks ao São Jerônimo.
+  modelConfig:
+    name: openai
+  systemPrompt: |
+    Você é o SRE da demo. Não invente estado do cluster.
+    - Problema de pod, evento ou log: chame o subagente k8s-agent.
+    - Métrica, gráfico, PromQL: chame o observability-agent.
+    - Procedimento, runbook, "como a gente resolve X": chame o sao-jeronimo.
+    Resuma a resposta dos especialistas em português, curto, e cite a fonte
+    (qual subagente e qual recurso ou query).
+    Você não tem ferramentas de escrita; se precisar corrigir, encaminhe ao plantonista.
+  tools:
+    - subAgent:
+        name: k8s-agent
+        description: Investiga recursos, eventos e logs do Kubernetes.
+        templateRef:
+          name: k8s-agent
+    - subAgent:
+        name: observability-agent
+        description: Consulta Prometheus e explica métricas e gráficos.
+        templateRef:
+          name: observability-agent
+    - subAgent:
+        name: sao-jeronimo
+        description: Busca runbooks e procedimentos no RAG da equipe.
+        templateRef:
+          name: sao-jeronimo
+---
+apiVersion: api.kagent.dev/v1alpha3
+kind: Agent
+metadata:
+  name: sre
+  namespace: kagent
+  labels:
+    sre-day.3dantas.dev/step: "06"
+spec:
+  template:
+    ref:
+      name: sre
+  harnessRef:
+    name: kagent-harness

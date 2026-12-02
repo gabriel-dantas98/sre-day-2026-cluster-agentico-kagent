@@ -1,0 +1,24 @@
+# Always-firing test alert so we can prove Alertmanager receives alerts.
+# Label `release` must match the kube-prometheus-stack Helm release.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: sre-day-test-alert
+  namespace: {{ .Release.Namespace }}
+  labels:
+    release: kube-prometheus-stack
+    app.kubernetes.io/name: platform-extras
+    app.kubernetes.io/part-of: sre-day-2026
+spec:
+  groups:
+    - name: sre-day-test
+      rules:
+        - alert: SREDayTestAlert
+          expr: vector(1)
+          for: 0m
+          labels:
+            severity: warning
+            source: sre-day-demo
+          annotations:
+            summary: Always-firing test alert for SRE Day evidence.
+            description: Proof that Alertmanager receives alerts from Prometheus.

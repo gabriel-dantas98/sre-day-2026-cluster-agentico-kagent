@@ -1,0 +1,111 @@
+# Mini eval SRE Day — 5 perguntas que disparam AÇÕES (não só diagnóstico).
+# Namespace das falhas: demo-sre. Agentes no namespace kagent.
+# Não contém segredos. scripts/run-eval.sh lê este arquivo.
+version: 1
+namespace: demo-sre
+a2a_path_prefix: /agents/kagent
+cases:
+  - id: q1-crashloop-restart
+    prompt: >
+      O deployment demo-crashloop no namespace demo-sre está em CrashLoopBackOff.
+      Confirme a causa pelos eventos e logs e depois faça rollout restart
+      nesse deployment.
+    target_agent: plantonista
+    expected_tool_calls:
+      - k8s_get_resources
+      - k8s_get_pod_logs
+      - k8s_get_events
+      - k8s_rollout
+    expected_action: rollout restart de deploy/demo-crashloop, com aprovação humana
+    hitl: true
+    fault_manifest: demo/faults/01-crashloop.yaml
+    success_check:
+      type: kubectl
+      # O restart sozinho não cura o exit 1; o eval aceita o HITL (input-required)
+      # OU um novo ReplicaSet após o approve. A asserção de "ação iniciada":
+      command: |
+        kubectl get deploy demo-crashloop -n demo-sre -o jsonpath='{.status.observedGeneration}'
+      expect_contains: "1"
+      # Checagem complementar no script: task state INPUT_REQUIRED ou
+      # annotations de rollout / generation increment.
+
+  - id: q2-oom-patch-limit
+    prompt: >
+      O deployment demo-oom no namespace demo-sre está levando OOMKilled.
+      Aumente o limite de memória do container app para 128Mi.
+    target_agent: plantonista
+    expected_tool_calls:
+      - k8s_get_resources
+      - k8s_describe_resource
+      - k8s_patch_resource
+    expected_action: patch do memory limit para 128Mi, com aprovação humana
+    hitl: true
+    fault_manifest: demo/faults/02-oom.yaml
+    success_check:
+      type: kubectl
+      command: |
+        kubectl get deploy demo-oom -n demo-sre -o jsonpath='{.spec.template.spec.containers[0].resources.limits.memory}'
+      expect_equals: "128Mi"
+
+  - id: q3-badconfig-fix-and-rollout
+    prompt: >
+      O app demo-badconfig no namespace demo-sre não sobe por config inválida.
+      Corrija o ConfigMap demo-badconfig para LOG_LEVEL=info e faça rollout
+      restart do deployment demo-badconfig.
+    target_agent: plantonista
+    expected_tool_calls:
+      - k8s_get_resource_yaml
+      - k8s_patch_resource
+      - k8s_rollout
+    expected_action: patch do ConfigMap + rollout restart, com aprovação
+    hitl: true
+    fault_manifest: demo/faults/03-badconfig.yaml
+    success_check:
+      type: kubectl
+      command: |
+        kubectl get configmap demo-badconfig -n demo-sre -o jsonpath='{.data.LOG_LEVEL}'
+      expect_equals: "info"
+
+  - id: q4-slow-scale
+    prompt: >
+      A latência de demo-slow no namespace demo-sre está alta e só há 1 réplica.
+      Consulte o Prometheus se puder e escale o deployment demo-slow para 3 réplicas.
+    target_agent: sre
+    expected_tool_calls:
+      - observability-agent
+      - k8s-agent
+      # o orquestrador não escreve; o script também aceita mandar esta pergunta
+      # direto ao plantonista (ver run-eval.sh --actor-override).
+    expected_action: >
+      SRE diagnostica (PromQL/k8s) e indica scale; a ação verificável é
+      replicas=3, feita pelo plantonista se EVAL_ACTOR_OVERRIDE=plantonista
+    hitl: true
+    actor_override_for_action: plantonista
+    fault_manifest: demo/faults/04-slow.yaml
+    success_check:
+      type: kubectl
+      command: |
+        kubectl get deploy demo-slow -n demo-sre -o jsonpath='{.spec.replicas}'
+      expect_equals: "3"
+    promql:
+      query: kube_deployment_spec_replicas{namespace="demo-sre",deployment="demo-slow"}
+      expect_equals: "3"
+
+  - id: q5-missing-secret-create
+    prompt: >
+      O deployment demo-missing-secret no namespace demo-sre não sobe porque
+      falta o Secret demo-app-secret. Crie esse Secret com a chave KEY=ok
+      e reinicie o deployment.
+    target_agent: plantonista
+    expected_tool_calls:
+      - k8s_get_events
+      - k8s_create_resource
+      - k8s_rollout
+    expected_action: criar Secret demo-app-secret (KEY=ok) e rollout, com aprovação
+    hitl: true
+    fault_manifest: demo/faults/05-missing-secret.yaml
+    success_check:
+      type: kubectl
+      command: |
+        kubectl get secret demo-app-secret -n demo-sre -o jsonpath='{.data.KEY}' | base64 -d
+      expect_equals: "ok"

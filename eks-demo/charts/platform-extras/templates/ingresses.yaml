@@ -1,0 +1,42 @@
+{{- if .Values.enableDNS }}
+{{- $hosts := list
+      (dict "name" "kagent"  "cfg" .Values.kagent)
+      (dict "name" "grafana" "cfg" .Values.grafana)
+      (dict "name" "langfuse" "cfg" .Values.langfuse)
+}}
+{{- range $hosts }}
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ .name }}
+  namespace: {{ .cfg.namespace }}
+  annotations:
+    alb.ingress.kubernetes.io/target-type: ip
+    alb.ingress.kubernetes.io/listen-ports: '[{"HTTP":80},{"HTTPS":443}]'
+    alb.ingress.kubernetes.io/ssl-redirect: "443"
+    alb.ingress.kubernetes.io/certificate-arn: {{ $.Values.acmCertificateArn | quote }}
+    {{- if eq .name "grafana" }}
+    # Default TG check is GET / with 200; Grafana redirects / to /login (302), so the
+    # target stays unhealthy even though /api/health is fine (ALB fail-opens).
+    alb.ingress.kubernetes.io/healthcheck-path: /api/health
+    alb.ingress.kubernetes.io/success-codes: "200"
+    {{- else if eq .name "langfuse" }}
+    alb.ingress.kubernetes.io/healthcheck-path: /api/public/health
+    alb.ingress.kubernetes.io/success-codes: "200"
+    {{- end }}
+spec:
+  ingressClassName: alb
+  rules:
+    - host: {{ .cfg.host | quote }}
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ .cfg.serviceName }}
+                port:
+                  number: {{ .cfg.servicePort }}
+{{- end }}
+{{- end }}

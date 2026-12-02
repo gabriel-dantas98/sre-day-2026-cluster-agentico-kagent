@@ -1,0 +1,28 @@
+# Sensor: evento → POST A2A 1.0 direto no kagent-controller (sem adaptador).
+apiVersion: argoproj.io/v1alpha1
+kind: Sensor
+metadata:
+  name: vigia-a2a
+  namespace: argo-events
+spec:
+  dependencies:
+    - name: cm
+      eventSourceName: configmap-alerta
+      eventName: alerta
+  triggers:
+    - template:
+        name: a2a-plantonista
+        http:
+          url: http://kagent-controller.kagent.svc.cluster.local:8083/agents/kagent/plantonista
+          method: POST
+          headers:
+            A2A-Version: "1.0"
+            Content-Type: application/json
+          payload:
+            - { src: { dependencyName: cm, value: "2.0" }, dest: jsonrpc }
+            - { src: { dependencyName: cm, value: "SendMessage" }, dest: method }
+            - { src: { dependencyName: cm, dataKey: body.metadata.uid }, dest: id }
+            - { src: { dependencyName: cm, dataKey: body.metadata.uid }, dest: params.message.messageId }
+            - { src: { dependencyName: cm, value: "ROLE_USER" }, dest: params.message.role }
+            - src: { dependencyName: cm, dataTemplate: "O ConfigMap {{ .Input.body.metadata.name }} mudou em {{ .Input.body.metadata.namespace }}. Verifique o cluster." }
+              dest: params.message.parts.0.text

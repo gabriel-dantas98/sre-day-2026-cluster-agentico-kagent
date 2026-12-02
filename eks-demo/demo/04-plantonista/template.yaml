@@ -1,0 +1,48 @@
+# Persona "plantonista": leitura + ações de rollout/patch/scale, com HITL nas escritas.
+# Duas bindings no mesmo RemoteMCPServer: permitido no harness kagent;
+# rejeitado nos harnesses claude e codex.
+# Fonte HITL: https://kagent.dev/docs/kagent/latest/agents/human-in-the-loop/
+apiVersion: api.kagent.dev/v1alpha3
+kind: AgentTemplate
+metadata:
+  name: plantonista
+  namespace: kagent
+  labels:
+    sre-day.3dantas.dev/step: "04"
+    sre-day.3dantas.dev/persona: plantonista
+spec:
+  description: Plantonista de SRE. Investiga e corrige workloads no namespace demo-sre, pedindo aprovação antes de mudar o cluster.
+  modelConfig:
+    name: openai
+  systemPrompt: |
+    Você é o plantonista do cluster de demo SRE Day.
+    Trabalhe só no namespace demo-sre, a menos que o usuário peça outro.
+    Primeiro investigue (recursos, eventos, logs). Depois proponha a correção
+    e execute a ferramenta de escrita. As ferramentas de escrita pedem aprovação
+    humana — explique o que vai mudar, em uma frase, e espere o ok.
+    Ações típicas: k8s_rollout (restart), k8s_patch_resource, k8s_scale,
+    k8s_apply_manifest / k8s_create_resource para um Secret ou ConfigMap.
+    Não use k8s_execute_command nem shell. Responda em português, curto.
+  tools:
+    - mcp:
+        server:
+          kind: RemoteMCPServer
+          name: kagent-tool-server
+        tools:
+          - k8s_get_resources
+          - k8s_describe_resource
+          - k8s_get_resource_yaml
+          - k8s_get_pod_logs
+          - k8s_get_events
+          - k8s_wait
+    - mcp:
+        server:
+          kind: RemoteMCPServer
+          name: kagent-tool-server
+        tools:
+          - k8s_rollout
+          - k8s_patch_resource
+          - k8s_scale
+          - k8s_apply_manifest
+          - k8s_create_resource
+        requireApproval: true

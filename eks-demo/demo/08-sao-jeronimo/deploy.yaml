@@ -1,0 +1,89 @@
+# RAG enxuto: MCP lexical (sem embeddings) + ConfigMap com os runbooks.
+# Por que não Qdrant/pgvector no dia 1: zero dependência extra, sobe junto
+# com o eval, e a tool search_runbooks permanece estável para trocar o backend.
+# Imagem: construa e pin o digest no dia da talk (cluster precisa puxar).
+#   docker build -t $REG/sao-jeronimo-rag:demo demo/08-sao-jeronimo/mcp-server
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: demo-sre
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: sao-jeronimo-corpus
+  namespace: demo-sre
+  labels:
+    sre-day.3dantas.dev/step: "08"
+data:
+  crashloop.md: |
+    # Runbook: CrashLoopBackOff
+    Sintoma: pod em CrashLoopBackOff. Correção demo-crashloop: troque o command
+    que faz exit 1 e faça rollout restart, com aprovação humana.
+  oom.md: |
+    # Runbook: OOMKilled
+    demo-oom tem limit 16Mi. Patche para 128Mi e, se preciso, faça rollout.
+  bad-configmap.md: |
+    # Runbook: ConfigMap inválido
+    demo-badconfig deve ter LOG_LEVEL=info. Patche o ConfigMap e faça rollout.
+  high-latency.md: |
+    # Runbook: latência alta
+    Escale demo-slow para 3 réplicas (k8s_scale), com aprovação.
+  missing-secret.md: |
+    # Runbook: Secret ausente
+    Crie demo-app-secret com KEY=ok e reinicie demo-missing-secret.
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sao-jeronimo-rag
+  namespace: demo-sre
+  labels:
+    app: sao-jeronimo-rag
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: sao-jeronimo-rag
+  template:
+    metadata:
+      labels:
+        app: sao-jeronimo-rag
+    spec:
+      containers:
+        - name: mcp
+          image: sao-jeronimo-rag:demo
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: RUNBOOK_CORPUS
+              value: /corpus
+            - name: MCP_HOST
+              value: "0.0.0.0"
+          ports:
+            - containerPort: 8000
+              name: http
+          volumeMounts:
+            - name: corpus
+              mountPath: /corpus
+              readOnly: true
+          readinessProbe:
+            tcpSocket:
+              port: 8000
+            initialDelaySeconds: 3
+      volumes:
+        - name: corpus
+          configMap:
+            name: sao-jeronimo-corpus
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: sao-jeronimo-rag
+  namespace: demo-sre
+spec:
+  selector:
+    app: sao-jeronimo-rag
+  ports:
+    - name: http
+      port: 8000
+      targetPort: 8000

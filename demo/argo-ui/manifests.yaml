@@ -1,0 +1,82 @@
+# argo-ui: namespace próprio, RBAC mínimo, código via ConfigMap (gerado pelo deploy.sh).
+apiVersion: v1
+kind: Namespace
+metadata: { name: demo-ui, labels: { sre-day.3dantas.dev/demo: full-demo } }
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata: { name: argo-ui, namespace: demo-ui }
+---
+# criar ConfigMaps de alerta em demo-events (é o "botão")
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata: { name: argo-ui-alertas, namespace: demo-events }
+rules:
+  - { apiGroups: [""], resources: [configmaps], verbs: [create, get, list] }
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: { name: argo-ui-alertas, namespace: demo-events }
+roleRef: { apiGroup: rbac.authorization.k8s.io, kind: Role, name: argo-ui-alertas }
+subjects: [{ kind: ServiceAccount, name: argo-ui, namespace: demo-ui }]
+---
+# ler EventSources/Sensors
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata: { name: argo-ui-leitura, namespace: argo-events }
+rules:
+  - { apiGroups: [argoproj.io], resources: [eventsources, sensors], verbs: [get, list] }
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: { name: argo-ui-leitura, namespace: argo-events }
+roleRef: { apiGroup: rbac.authorization.k8s.io, kind: Role, name: argo-ui-leitura }
+subjects: [{ kind: ServiceAccount, name: argo-ui, namespace: demo-ui }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: argo-ui, namespace: demo-ui, labels: { app: argo-ui } }
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: argo-ui } }
+  template:
+    metadata: { labels: { app: argo-ui } }
+    spec:
+      serviceAccountName: argo-ui
+      containers:
+        - name: app
+          image: node:22-alpine
+          command: [node, /app/app.mjs]
+          env: [{ name: AGENT, value: primeiro-agente }]
+          ports: [{ containerPort: 8080 }]
+          readinessProbe: { httpGet: { path: /healthz, port: 8080 } }
+          resources: { requests: { cpu: 20m, memory: 64Mi }, limits: { memory: 128Mi } }
+          volumeMounts: [{ name: code, mountPath: /app }]
+      volumes: [{ name: code, configMap: { name: argo-ui-code } }]
+---
+apiVersion: v1
+kind: Service
+metadata: { name: argo-ui, namespace: demo-ui }
+spec:
+  selector: { app: argo-ui }
+  ports: [{ port: 8080, targetPort: 8080 }]
+---
+# Sensor novo: mesmo EventSource da talk, mas o trigger HTTP manda o evento pro argo-ui.
+apiVersion: argoproj.io/v1alpha1
+kind: Sensor
+metadata: { name: vigia-ui, namespace: argo-events }
+spec:
+  dependencies:
+    - { name: cm, eventSourceName: configmap-alerta, eventName: alerta }
+  triggers:
+    - template:
+        name: argo-ui
+        http:
+          url: http://argo-ui.demo-ui.svc.cluster.local:8080/events
+          method: POST
+          headers: { Content-Type: application/json }
+          payload:
+            - { src: { dependencyName: cm, dataKey: body.metadata.uid }, dest: uid }
+            - { src: { dependencyName: cm, dataKey: body.metadata.name }, dest: name }
+            - { src: { dependencyName: cm, dataKey: body.metadata.namespace }, dest: namespace }
+            - { src: { dependencyName: cm, dataKey: body.data.nota, value: "-" }, dest: nota }

@@ -1,0 +1,92 @@
+mode: deployment
+fullnameOverride: otel-collector
+replicaCount: 1
+image:
+  repository: otel/opentelemetry-collector-contrib
+ports:
+  otlp:
+    enabled: true
+    containerPort: 4317
+    servicePort: 4317
+    protocol: TCP
+  otlp-http:
+    enabled: true
+    containerPort: 4318
+    servicePort: 4318
+    protocol: TCP
+service:
+  type: ClusterIP
+config:
+  receivers:
+    otlp:
+      protocols:
+        grpc:
+          endpoint: 0.0.0.0:4317
+        http:
+          endpoint: 0.0.0.0:4318
+  processors:
+    batch: {}
+    memory_limiter:
+      check_interval: 1s
+      limit_percentage: 80
+      spike_limit_percentage: 25
+    # Mapeia atributos do kagent (GenAI semconv) para o modelo do Langfuse,
+    # para Sessions, Users e custo por agente. Já existentes no span:
+    #   gen_ai.conversation.id -> session, user.id -> user
+    #   gen_ai.main_agent.name / gen_ai.agent.name -> agente
+    # Sem isso, HTTP spans (controller) e agregações por tag/trace.name ficam vazios.
+    # https://langfuse.com/integrations/native/opentelemetry
+    transform/langfuse:
+      error_mode: ignore
+      trace_statements:
+        - context: resource
+          statements:
+            - set(attributes["langfuse.metadata.agent"], attributes["gen_ai.main_agent.name"]) where attributes["gen_ai.main_agent.name"] != nil
+            - set(attributes["langfuse.metadata.agent"], attributes["service.name"]) where attributes["gen_ai.main_agent.name"] == nil and attributes["service.namespace"] == "kagent" and attributes["service.name"] != "kagent-controller"
+        - context: span
+          statements:
+            - set(attributes["langfuse.session.id"], attributes["gen_ai.conversation.id"]) where attributes["gen_ai.conversation.id"] != nil
+            - set(attributes["session.id"], attributes["gen_ai.conversation.id"]) where attributes["gen_ai.conversation.id"] != nil
+            - set(attributes["langfuse.user.id"], attributes["user.id"]) where attributes["user.id"] != nil
+            - set(attributes["langfuse.trace.metadata.agent"], resource.attributes["gen_ai.main_agent.name"]) where resource.attributes["gen_ai.main_agent.name"] != nil
+            - set(attributes["langfuse.trace.metadata.agent"], attributes["gen_ai.agent.name"]) where attributes["langfuse.trace.metadata.agent"] == nil and attributes["gen_ai.agent.name"] != nil
+            - set(attributes["langfuse.trace.name"], resource.attributes["gen_ai.main_agent.name"]) where resource.attributes["gen_ai.main_agent.name"] != nil
+            - set(attributes["langfuse.trace.name"], attributes["gen_ai.agent.name"]) where attributes["langfuse.trace.name"] == nil and attributes["gen_ai.agent.name"] != nil
+            - set(attributes["langfuse.trace.tags"], [resource.attributes["gen_ai.main_agent.name"]]) where resource.attributes["gen_ai.main_agent.name"] != nil
+            - set(attributes["langfuse.trace.tags"], [attributes["gen_ai.agent.name"]]) where attributes["langfuse.trace.tags"] == nil and attributes["gen_ai.agent.name"] != nil
+  exporters:
+    debug:
+      verbosity: basic
+    otlphttp/langfuse:
+      # Langfuse self-hosted OTLP: http://<web>:3000/api/public/otel
+      # https://langfuse.com/docs/observability/sdk/overview
+      endpoint: ${langfuse_otlp}/api/public/otel
+      headers:
+        Authorization: "Basic $${LANGFUSE_OTEL_BASIC}"
+%{ if enable_tempo ~}
+    otlp/tempo:
+      endpoint: ${tempo_endpoint}
+      tls:
+        insecure: true
+%{ endif ~}
+  service:
+    pipelines:
+      traces:
+        receivers: [otlp]
+        processors: [memory_limiter, transform/langfuse, batch]
+        exporters:
+          - debug
+          # O exporter usa LANGFUSE_OTEL_BASIC (Secret langfuse-otel, gerado em langfuse-init.tf).
+          - otlphttp/langfuse
+%{ if enable_tempo ~}
+          - otlp/tempo
+%{ endif ~}
+      metrics:
+        receivers: [otlp]
+        processors: [memory_limiter, batch]
+        exporters: [debug]
+# Secret langfuse-otel vem do Terraform (langfuse-init.tf), das mesmas chaves do headless init.
+extraEnvsFrom:
+  - secretRef:
+      name: langfuse-otel
+      optional: true

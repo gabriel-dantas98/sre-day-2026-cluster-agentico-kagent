@@ -1,0 +1,17 @@
+serviceAccount:
+  create: true
+  name: external-dns
+provider:
+  name: aws
+env:
+  - name: AWS_DEFAULT_REGION
+    value: ${region}
+txtOwnerId: ${txt_owner}
+policy: sync
+sources:
+  - ingress
+domainFilters:
+  - ${domain}
+extraArgs:
+  - --aws-zone-type=public
+  - --zone-id-filter=${zone_id}

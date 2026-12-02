@@ -1,0 +1,83 @@
+# User-owned NodeClass + NodePool with user namespaces enabled.
+# Do NOT patch the EKS-managed NodeClass `default` — the EKS Auto Mode
+# controller reverts it (hash goes back, new nodes look Drifted).
+# Subnets / SG / role must match the cluster's default NodeClass.
+# The __PLACEHOLDERS__ are filled by scripts/enable-userns.sh from the live
+# `default` NodeClass (IDs change on every cluster re-creation).
+# https://docs.aws.amazon.com/eks/latest/userguide/create-node-class.html
+apiVersion: eks.amazonaws.com/v1
+kind: NodeClass
+metadata:
+  name: sre-day
+  labels:
+    app.kubernetes.io/part-of: sre-day-2026
+    app.kubernetes.io/name: sre-day-nodeclass
+spec:
+  role: __NODE_ROLE__
+  subnetSelectorTerms:
+__SUBNETS__
+  securityGroupSelectorTerms:
+__SGS__
+  ephemeralStorage:
+    iops: 3000
+    size: 80Gi
+    throughput: 125
+  networkPolicy: DefaultAllow
+  networkPolicyEventLogs: Disabled
+  snatPolicy: Random
+  advancedCompute:
+    kernel:
+      sysctl:
+        user.max_user_namespaces: 65536
+---
+apiVersion: karpenter.sh/v1
+kind: NodePool
+metadata:
+  name: sre-day
+  labels:
+    app.kubernetes.io/part-of: sre-day-2026
+    app.kubernetes.io/name: sre-day-nodepool
+spec:
+  # Cap at 3x m5a.large (2 vCPU / 8 GiB each). The pool has no taint, so
+  # general pods can land here too (after the right-size it holds the whole demo
+  # when pool "demo" is not used); the cap keeps the bill bounded.
+  limits:
+    cpu: "6"
+    memory: 24Gi
+  disruption:
+    budgets:
+      - nodes: "10%"
+    consolidateAfter: 30s
+    consolidationPolicy: WhenEmpty
+  template:
+    metadata:
+      labels:
+        sre-day.3dantas.dev/userns: "true"
+    spec:
+      expireAfter: 336h
+      terminationGracePeriod: 15m
+      nodeClassRef:
+        group: eks.amazonaws.com
+        kind: NodeClass
+        name: sre-day
+      requirements:
+        - key: karpenter.sh/capacity-type
+          operator: In
+          values: ["on-demand"]
+        - key: eks.amazonaws.com/instance-category
+          operator: In
+          values: ["c", "m", "r"]
+        - key: eks.amazonaws.com/instance-generation
+          operator: Gt
+          values: ["4"]
+        - key: kubernetes.io/arch
+          operator: In
+          values: ["amd64"]
+        - key: kubernetes.io/os
+          operator: In
+          values: ["linux"]
+        # Prefer a bit more RAM than c6a.large (4Gi) so the 2Gi gVisor
+        # worker plus system pods fit. Auto Mode still chooses the type.
+        - key: eks.amazonaws.com/instance-memory
+          operator: Gt
+          values: ["4096"]

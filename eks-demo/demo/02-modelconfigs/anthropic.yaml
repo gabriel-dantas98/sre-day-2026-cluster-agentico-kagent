@@ -1,0 +1,19 @@
+# ModelConfig Anthropic / Claude. A chave NÃO entra neste arquivo.
+# Crie o parâmetro com scripts/put-secrets.sh (SSM SecureString /sre-day/kagent/anthropic).
+# O ExternalSecret só cita o nome; nenhum valor de chave neste arquivo.
+# Fonte: https://kagent.dev/docs/kagent/latest/setup/model-providers/anthropic/
+# Modelo: claude-sonnet-5, como na doc oficial 1.0.
+apiVersion: api.kagent.dev/v1alpha3
+kind: ModelConfig
+metadata:
+  name: anthropic
+  namespace: kagent
+  labels:
+    sre-day.3dantas.dev/step: "02"
+    sre-day.3dantas.dev/vendor: anthropic
+spec:
+  provider: Anthropic
+  model: claude-sonnet-5
+  apiKeySecret: kagent-anthropic
+  apiKeySecretKey: ANTHROPIC_API_KEY
+  anthropic: {}

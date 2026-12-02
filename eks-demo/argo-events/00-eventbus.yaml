@@ -1,0 +1,10 @@
+# EventBus mínimo (JetStream; o mínimo aceito é 3 réplicas) — só para a demo.
+apiVersion: argoproj.io/v1alpha1
+kind: EventBus
+metadata:
+  name: default
+  namespace: argo-events
+spec:
+  jetstream:
+    version: latest
+    replicas: 3

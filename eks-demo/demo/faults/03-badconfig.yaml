@@ -1,0 +1,42 @@
+# Falha: LOG_LEVEL inválido faz o processo sair.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: demo-badconfig
+  namespace: demo-sre
+  labels:
+    sre-day.3dantas.dev/fault: bad-config
+data:
+  LOG_LEVEL: not-a-level
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: demo-badconfig
+  namespace: demo-sre
+  labels:
+    sre-day.3dantas.dev/fault: bad-config
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: demo-badconfig
+  template:
+    metadata:
+      labels:
+        app: demo-badconfig
+    spec:
+      containers:
+        - name: app
+          image: public.ecr.aws/docker/library/busybox:1.37
+          envFrom:
+            - configMapRef:
+                name: demo-badconfig
+          command:
+            - sh
+            - -c
+            - |
+              case "$LOG_LEVEL" in
+                debug|info|warn|error) echo "ok $LOG_LEVEL"; sleep 3600 ;;
+                *) echo "invalid LOG_LEVEL=$LOG_LEVEL"; exit 1 ;;
+              esac

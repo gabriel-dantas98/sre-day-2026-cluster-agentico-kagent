@@ -1,0 +1,24 @@
+domain: ""
+enableDNS: false
+acmCertificateArn: ""
+allowedCidrs: []
+region: us-east-1
+openaiParameter: /sre-day/kagent/openai
+anthropicParameter: /sre-day/kagent/anthropic
+kagent:
+  namespace: kagent
+  secretName: kagent-openai
+  secretKey: OPENAI_API_KEY
+  serviceName: kagent-ui
+  servicePort: 8080
+  host: ""
+grafana:
+  namespace: observability
+  serviceName: kube-prometheus-stack-grafana
+  servicePort: 80
+  host: ""
+langfuse:
+  namespace: langfuse
+  serviceName: langfuse-web
+  servicePort: 3000
+  host: ""

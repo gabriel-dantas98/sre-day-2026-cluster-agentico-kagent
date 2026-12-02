@@ -1,0 +1,55 @@
+# Copy to terraform.tfvars (gitignored). Do not put secrets here.
+# terraform apply is NOT done in this repo until Gabs says so.
+
+region       = "us-east-1"
+# aws_profile  = "gabsdevops"
+cluster_name = "sre-day-kagent"
+
+# kagent 1.0 needs Kubernetes 1.37+ (EKS 1.37 is on standard support).
+kubernetes_version = "1.37"
+
+# Prefer a delegated public hosted zone so ExternalDNS only touches it,
+# not the apex gdantas.com.br. Intended name: sre-day.gdantas.com.br.
+# Leave empty to skip DNS/TLS and use the ALB hostname / port-forward
+# until that subzone exists (do not create the zone from this stack).
+domain_name     = ""
+route53_zone_id = ""  # zone ID of sre-day.gdantas.com.br, once delegated
+
+# Before terraform apply with DNS: dig NS sre-day.gdantas.com.br +short
+# must return the four NS of that hosted zone (delegation in place).
+# ACM validation times out at 10m if NS is missing.
+
+# ALB allowlist (IngressClassParams inboundCIDRs). Empty = open to the internet.
+# Set this to your public IP/32 (and the venue) before exposing Ingress.
+# allowed_cidrs = ["203.0.113.10/32"]
+
+# EKS public API endpoint. Include the IP of whoever runs terraform/helm.
+# endpoint_public_access_cidrs = ["203.0.113.10/32"]
+
+# SSM Parameter Store paths (raw key values, SecureString, default KMS).
+# Create them with ./scripts/put-secrets.sh — Terraform does not write the keys.
+openai_ssm_parameter     = "/sre-day/kagent/openai"
+anthropic_ssm_parameter  = "/sre-day/kagent/anthropic"
+
+enable_tempo     = false
+enable_helm_apps = true
+
+# kagent chart/model pins live in values/kagent.yaml and scripts/install-kagent.sh
+
+# E-mail do admin inicial do Langfuse (headless init). O default do código é you@example.com.
+# langfuse_init_user_email = "you@example.com"
+
+# The IAM principal that runs terraform apply gets cluster-admin (kubectl).
+enable_cluster_creator_admin_permissions = true
+# Extra principals (not the creator), if you kubectl with another role later:
+# access_entries = {
+#   gabs = {
+#     principal_arn = "arn:aws:iam::123456789012:user/EXAMPLE"
+#     policy_associations = {
+#       admin = {
+#         policy_arn = "arn:aws:eks::aws:cluster-access-policy/AmazonEKSClusterAdminPolicy"
+#         access_scope = { type = "cluster" }
+#       }
+#     }
+#   }
+# }

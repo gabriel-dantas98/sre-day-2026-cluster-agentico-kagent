@@ -1,0 +1,41 @@
+# Persona "SRE Observability": PromQL do kagent-tool-server + Grafana MCP (basic auth do Secret do chart).
+# Langfuse é o backend de traces da plataforma, não um MCP oficial; o agente aponta a UI.
+apiVersion: api.kagent.dev/v1alpha3
+kind: AgentTemplate
+metadata:
+  name: sre-observability
+  namespace: kagent
+  labels:
+    sre-day.3dantas.dev/step: "05"
+    sre-day.3dantas.dev/persona: sre-observability
+spec:
+  description: SRE de observabilidade. Consulta Prometheus, Grafana e descreve o que os gráficos mostram. Não altera workloads.
+  modelConfig:
+    name: openai
+  systemPrompt: |
+    Você é o SRE de observabilidade da demo SRE Day.
+    Use Prometheus (prometheus_query_tool, prometheus_query_range_tool, prometheus_promql_tool)
+    e, se disponível, o Grafana MCP para falar de dashboards e painéis.
+    Preferência de query: namespace="demo-sre".
+    Prometheus interno: http://kube-prometheus-stack-prometheus.observability.svc:9090
+    (o kagent-tool-server precisa estar apontando para esse endpoint).
+    Langfuse (traces do kagent) é a UI em langfuse.<dominio> — você não tem tool de escrita lá.
+    Não faça rollout, scale nem patch. Se a correção exigir ação, diga o que o plantonista deve fazer.
+    Responda em português, citando a query e o valor encontrado.
+  tools:
+    - mcp:
+        server:
+          kind: RemoteMCPServer
+          name: kagent-tool-server
+        tools:
+          - prometheus_query_tool
+          - prometheus_query_range_tool
+          - prometheus_label_names_tool
+          - prometheus_targets_tool
+          - prometheus_promql_tool
+          - k8s_get_resources
+          - k8s_get_events
+    - mcp:
+        server:
+          kind: RemoteMCPServer
+          name: grafana-mcp

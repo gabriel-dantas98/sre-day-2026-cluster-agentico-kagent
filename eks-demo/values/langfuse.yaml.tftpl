@@ -1,0 +1,111 @@
+# Lean demo option (see README for why):
+# - in-cluster Postgres, Valkey and ClickHouse (no RDS / ElastiCache hourly cost)
+# - AWS S3 instead of SeaweedFS (Langfuse's recommended blob store; pennies on a 1-day demo)
+# ClickHouse operator + cert-manager are installed as separate Helm releases.
+langfuse:
+  serviceAccount:
+    create: true
+    name: langfuse
+  # Headless init: LANGFUSE_INIT_* vem do Secret langfuse-init (langfuse-init.tf).
+  additionalEnvFrom:
+    - secretRef:
+        name: langfuse-init
+  features:
+    telemetryEnabled: false
+    signUpDisabled: true
+  nextauth:
+    url: ${nextauth_url}
+  ingress:
+    enabled: false
+  # Requests are required on EKS Auto Mode: empty resources make web/worker
+  # BestEffort and they get packed onto the first small node, where liveness
+  # probes time out during Next.js + ClickHouse init and the pod crash-loops.
+  # CPU request kept low (250m) on purpose: 2x m5a.large are all we run.
+  web:
+    resources:
+      requests:
+        cpu: 250m
+        memory: 1536Mi
+      limits:
+        memory: 2Gi
+    livenessProbe:
+      initialDelaySeconds: 90
+      timeoutSeconds: 10
+      failureThreshold: 6
+    readinessProbe:
+      initialDelaySeconds: 30
+      timeoutSeconds: 10
+      failureThreshold: 12
+  worker:
+    resources:
+      requests:
+        cpu: 250m
+        memory: 512Mi
+      limits:
+        memory: 1Gi
+    livenessProbe:
+      initialDelaySeconds: 60
+      timeoutSeconds: 10
+      failureThreshold: 6
+
+postgresql:
+  deploy: true
+  auth:
+    username: langfuse
+    database: langfuse
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      memory: 512Mi
+
+redis:
+  deploy: true
+  auth:
+    enabled: true
+    username: "default"
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      memory: 256Mi
+
+clickhouse:
+  deploy: true
+  crdCheck: true
+  cluster:
+    enabled: true
+    replicas: 1
+    # Chart default asks 1 CPU; the demo load is tiny (right-size, t1100u).
+    resources:
+      requests:
+        cpu: 250m
+        memory: 2Gi
+      limits:
+        memory: 4Gi
+  keeper:
+    # 3 replicas x 250m by default; keeper is idle at demo scale.
+    resources:
+      requests:
+        cpu: 100m
+        memory: 256Mi
+      limits:
+        memory: 1Gi
+
+s3:
+  deploy: false
+  storageProvider: s3
+  bucket: "${s3_bucket}"
+  region: "${s3_region}"
+  endpoint: "${s3_endpoint}"
+  forcePathStyle: false
+  eventUpload:
+    prefix: events/
+  batchExport:
+    prefix: exports/
+  mediaUpload:
+    prefix: media/
+# accessKeyId / secretAccessKey left empty on purpose: the AWS SDK uses
+# EKS Pod Identity on the `langfuse` ServiceAccount.

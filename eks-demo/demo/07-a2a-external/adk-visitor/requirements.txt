@@ -1,0 +1,4 @@
+# Pine as versões no dia do build. kagent-adk serve A2A gRPC + /readyz:8081.
+# https://kagent.dev/docs/kagent/latest/agents/bring-your-own-agent/
+kagent-adk
+google-adk
