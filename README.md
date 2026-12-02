@@ -17,6 +17,12 @@
 </p>
 
 <p align="center">
+  <a href="demo/video/full-demo.mp4">
+    <img src="docs/assets/slide-01.png" alt="Primeiro slide da talk Cluster Agêntico com kagent, no SRE Day Campinas 2026" width="800">
+  </a>
+</p>
+
+<p align="center">
   <a href="demo/video/full-demo.mp4"><strong>Vídeo da demo</strong></a>
   ·
   <a href="https://sreday.com/2026-campinas-q4/"><strong>SRE Day Campinas 2026</strong></a>
