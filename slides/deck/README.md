@@ -86,7 +86,7 @@ Gera `png/NN-*.png` (último passo de cada slide, sem animação) e `png/contact
 
 ## Site
 
-https://sre-day-2026-deck.vercel.app — Vercel, pasta `slides/deck`, branch `deck-v1`. Sem domínio próprio.
+https://gdantas.com.br/talks/sre-day-2026 — talk no site. Deck direto: https://gdantas.com.br/talks/sre-day-2026/deck/index.html
 
 ## Google Slides (edição a dois)
 

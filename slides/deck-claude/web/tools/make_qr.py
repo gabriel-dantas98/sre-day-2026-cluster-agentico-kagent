@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """QR (versão 3, nível M, modo byte) -> assets/qr-deck.svg. Só stdlib.
-Uso: python3 tools/make_qr.py [url]   (padrão: https://sre-day-2026-deck.vercel.app)
+Uso: python3 tools/make_qr.py [url]   (padrão: https://gdantas.com.br/talks/sre-day-2026)
 Módulos escuros #09080d num tile claro #f4f2f8 (leitores de QR precisam de escuro-sobre-claro)."""
 import sys
 from pathlib import Path
 
-URL = sys.argv[1] if len(sys.argv) > 1 else "https://sre-day-2026-deck.vercel.app"
+URL = sys.argv[1] if len(sys.argv) > 1 else "https://gdantas.com.br/talks/sre-day-2026"
 N, DATA_CW, EC_CW = 29, 44, 26  # v3-M: 1 bloco
 
 

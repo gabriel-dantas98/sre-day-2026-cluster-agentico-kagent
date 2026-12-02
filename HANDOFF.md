@@ -47,7 +47,7 @@ A pasta `~/sre-day-2026` no Mac foi comparada com o repo (sem `terraform.tfvars`
 
 ## Esboço de ensaio (completar na #11)
 
-1. **Ordem dos slides:** `slides/deck/slides/*.md`. Preview https://sre-day-2026-deck.vercel.app (deploy pode estar preso na #5). Encaixar prints (#4) antes do ensaio final.
+1. **Ordem dos slides:** `slides/deck/slides/*.md`. Preview https://gdantas.com.br/talks/sre-day-2026/deck/index.html. Encaixar prints (#4) antes do ensaio final.
 2. **Vídeo:** `demo/video/full-demo.mp4`, na ordem helm → controllers → CRDs → `primeiro-agente` → chat leitura/scale em `demo-agente/web` → Argo Events + `demo-ui` → prints do Langfuse. Tudo gravado de verdade no cluster.
 3. **Recovery:** `./demo/full-demo.sh reset` limpa a demo (não é teardown). Se o ingress falhar, conferir IP na allowlist (#10) ou `kubectl port-forward -n kagent svc/kagent-ui 8082:8080`. Teardown/apply da plataforma: `eks-demo/scripts/`, **só com OK**.
 

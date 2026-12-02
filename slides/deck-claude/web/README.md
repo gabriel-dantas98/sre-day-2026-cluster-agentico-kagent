@@ -1,7 +1,7 @@
 # Deck · Cluster Agêntico com kagent (SRE Day Campinas 2026)
 
 Deck completo da talk (40 min, 36 slides) no visual gdantas · Operator (dark, âmbar `#dea627`, Martian Mono + IBM Plex Sans).
-> **Variante deck-claude (layout do Claude Code).** Este diretório é uma variante de *layout*: o visual Operator (dark, âmbar) com os padrões de organização de palestra do Gabs (`../PATTERNS.md`, do deck do CNCF Campinas de jul/2026): capa split, espinha de arquitetura que volta ganhando uma camada, código como arquivo com pílula de path e adesivo, quadro de vídeo gravado no lugar do ▶ ao vivo, obrigado com QR grande. O conteúdo e a ordem são os mesmos do roteiro. **Não é o deck de produção** (`slides/deck/`, publicado no Vercel); rode `python3 build.py` aqui dentro, não em `slides/deck/`.
+> **Variante deck-claude (layout do Claude Code).** Este diretório é uma variante de *layout*: o visual Operator (dark, âmbar) com os padrões de organização de palestra do Gabs (`../PATTERNS.md`, do deck do CNCF Campinas de jul/2026): capa split, espinha de arquitetura que volta ganhando uma camada, código como arquivo com pílula de path e adesivo, quadro de vídeo gravado no lugar do ▶ ao vivo, obrigado com QR grande. O conteúdo e a ordem são os mesmos do roteiro. **Não é o deck de produção** (`slides/deck/`, publicado em https://gdantas.com.br/talks/sre-day-2026); rode `python3 build.py` aqui dentro, não em `slides/deck/`.
 
 **O conteúdo mora em markdown**: `slides/NN-nome.md`, um arquivo por slide. O `index.html` é gerado; não edite ele.
 
@@ -93,7 +93,7 @@ Gera `png/NN-*.png` (último passo de cada slide, sem animação) e `png/contact
 
 ## Site
 
-https://sre-day-2026-deck.vercel.app — Vercel, pasta `slides/deck`, branch `deck-v1`. Sem domínio próprio.
+https://gdantas.com.br/talks/sre-day-2026 — talk no site. Deck direto: https://gdantas.com.br/talks/sre-day-2026/deck/index.html
 
 ## Google Slides (edição a dois)
 

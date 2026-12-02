@@ -25,7 +25,7 @@ D = Path(__file__).resolve().parent.parent
 REPO = D.parents[1]
 SRC = D / "slides"
 OUT = Path(sys.argv[1]) if len(sys.argv) > 1 else D / "sre-day-2026.pptx"
-DECK_URL = "https://sre-day-2026-deck.vercel.app"
+DECK_URL = "https://gdantas.com.br/talks/sre-day-2026"
 
 MONO, SANS = "Martian Mono", "IBM Plex Sans"
 C = dict(bg="09080D", fg="F5F3F8", txt="E2DFE8", dim="C5C1CE", amber="DEA627", panel="12101A", panel2="07060A",

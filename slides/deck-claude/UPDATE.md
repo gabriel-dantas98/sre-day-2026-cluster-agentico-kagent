@@ -18,7 +18,7 @@ Os arquivos reais estão nesta pasta. Use-os no lugar dos placeholders:
 3) Logo oficial do Argo e 4 prints do EKS em assets/argo-events/:
    argo-icon-color.svg (ou .png), 01-eventbus-eventsource-sensor.png, 02-evento-e-sensor-disparando.png, 03-sessao-criada-pelo-evento.png, 04-resposta-do-agente.png
 
-4) QR do deck publicado: assets/qr-deck.png → https://sre-day-2026-deck.vercel.app
+4) QR do deck publicado: assets/qr-deck.png → https://gdantas.com.br/talks/sre-day-2026
 
 5) Texto fiel dos 36 slides: slides/*.md. Tokens Operator: tokens.css. Também DECK-README.md.
 

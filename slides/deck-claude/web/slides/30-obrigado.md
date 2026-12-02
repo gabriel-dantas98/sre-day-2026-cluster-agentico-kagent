@@ -9,7 +9,7 @@ label: 30 · Próximos passos e obrigado
 - rodar local :: `docs/dev-loop-local.md`
 - gd :: gdantas.com.br
 ::: qr
-slides | sre-day-2026-deck.vercel.app
+slides | gdantas.com.br/talks/sre-day-2026
 :::
 ::: lineup
 bug-developer plantonista sre-observability sre sao-jeronimo
