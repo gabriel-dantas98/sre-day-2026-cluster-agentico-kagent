@@ -20,7 +20,7 @@ resource "kubernetes_manifest" "nodepool_demo" {
       labels = { "app.kubernetes.io/part-of" = "sre-day-2026" }
     }
     spec = {
-      weight = 50 # tried before sre-day (weight 0): general pods prefer this pool for new nodes
+      weight = 50                             # tried before sre-day (weight 0): general pods prefer this pool for new nodes
       limits = { cpu = "4", memory = "16Gi" } # at most 2x m5a.large
       disruption = {
         consolidationPolicy = "WhenEmpty"
