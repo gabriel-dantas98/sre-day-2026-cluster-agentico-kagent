@@ -22,3 +22,9 @@ spec:
       name: kagent-default
     snapshotPolicy:
       location: s3://ate-snapshots/kagent/
+  # Captura prompt e resposta nos spans generate_content (Langfuse Input/Output).
+  # Vale só para este Harness. Troque por NO_CONTENT para desligar.
+  # https://kagent.dev/docs/kagent/latest/agents/agent-harness/
+  env:
+    - name: OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT
+      value: SPAN_ONLY
