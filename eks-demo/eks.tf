@@ -19,7 +19,7 @@ module "eks" {
   subnet_ids = module.vpc.private_subnets
 
   compute_config = {
-    enabled    = true
+    enabled = true
     # The managed "general-purpose" pool stacks c6a.large (4 GiB) nodes; it is
     # replaced by our own pool "demo" (nodepools.tf, m5a.large). Flip
     # keep_builtin_general_pool to true to bring it back (rollback).
