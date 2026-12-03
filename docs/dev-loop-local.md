@@ -174,7 +174,7 @@ Ou seja: o controle certo para ver a revisão é `kubectl get agent X -o jsonpat
 
 **Teste/A2A:** `kagent agent invoke` respondeu no `bug-developer` (Anthropic) e o `SendMessage` da seção 3.2 respondeu no `plantonista` (OpenAI). As tools do `kagent-tool-server` funcionaram (o `bug-developer` listou os namespaces do cluster).
 
-**Não resolvido:** o `RemoteMCPServer` `grafana-mcp` ficou `Accepted=False` (`calling "initialize": sending "initialize": Forbidden`) apesar do pod `grafana-mcp` estar `Running`, e o `sao-jeronimo-runbooks` fica `Accepted=False` porque a imagem `sao-jeronimo-rag:demo` ainda não foi construída. Os Agents `sre-observability`, `sre` e `sao-jeronimo` ficam `Ready`, mas sem essas tools.
+**Resolvido (issue #6):** o `grafana-mcp` ficava `Accepted=False` (`calling "initialize": sending "initialize": Forbidden`) porque o mcp-grafana valida o header `Host` (proteção contra DNS rebinding) e só aceitava localhost; o kagent chama pelo DNS do Service. Fix: `--allowed-hosts` com os Hosts do Service em `demo/05-sre-observability/remotemcpserver-grafana.yaml`. O `sao-jeronimo-runbooks` ficava `Accepted=False` porque a imagem `sao-jeronimo-rag:demo` não existia no cluster; `scripts/build-sao-jeronimo.sh` faz build/push no ECR e aponta o Deployment para o digest. Com os dois aplicados, os servers descobrem as tools (80 no grafana-mcp, 1 no sao-jeronimo-runbooks) e os Agents ficam `Ready` com elas.
 
 ### 5.2 No box, com kind (tentativa anterior, 25/11/2026)
 

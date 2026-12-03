@@ -118,8 +118,8 @@ A q4 no orquestrador `sre` **não escreve** no cluster (por desenho). Para a ass
 ./scripts/pin-harness-image.sh
 kubectl apply -f demo/00-harness/ -f demo/02-modelconfigs/
 kubectl apply -f demo/faults/
-# imagem do RAG: build + push + ajustar o tag em demo/08-sao-jeronimo/deploy.yaml
 kubectl apply -f demo/08-sao-jeronimo/deploy.yaml -f demo/08-sao-jeronimo/remotemcpserver.yaml
+./scripts/build-sao-jeronimo.sh   # build + push no ECR e troca a imagem do RAG pelo digest
 kubectl apply -f demo/03-bug-developer/ -f demo/04-plantonista/
 kubectl apply -f demo/05-sre-observability/ -f demo/06-specialists-as-tools/
 kubectl apply -f demo/08-sao-jeronimo/template.yaml
