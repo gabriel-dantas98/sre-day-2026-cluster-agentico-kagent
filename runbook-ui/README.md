@@ -55,3 +55,4 @@ runbook-ui/
 - `docs/`: screenshots da UI rodando contra o cluster de verdade (`live-results.json` tem o resultado de cada célula read-only).
 - `test/live_run.py`, `live_chat.py`, `live_runfrom.py`: scripts Playwright que clicam na UI (rodar células, conversar com um agente, "rodar daqui"). Rodam no Mac, contra `http://127.0.0.1:4747`.
 - `./start.sh --dry` + `python3 test/live_run.py` é o jeito de ensaiar sem cluster.
+- `npm test` — validação estática do `runbook.yaml` (sem cluster; roda no CI).

@@ -4,7 +4,11 @@
   "private": true,
   "description": "runbook interativo (notebook de shell) para a talk Cluster Agêntico com kagent",
   "type": "module",
-  "scripts": { "start": "node server.mjs", "dry": "RUNBOOK_MODE=dry node server.mjs" },
+  "scripts": {
+    "start": "node server.mjs",
+    "dry": "RUNBOOK_MODE=dry node server.mjs",
+    "test": "node --test test/*.test.mjs"
+  },
   "dependencies": { "yaml": "^2.6.0" },
   "engines": { "node": ">=20" }
 }
