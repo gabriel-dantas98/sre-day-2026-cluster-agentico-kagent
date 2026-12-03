@@ -1,8 +1,10 @@
 # RAG enxuto: MCP lexical (sem embeddings) + ConfigMap com os runbooks.
 # Por que não Qdrant/pgvector no dia 1: zero dependência extra, sobe junto
 # com o eval, e a tool search_runbooks permanece estável para trocar o backend.
-# Imagem: construa e pin o digest no dia da talk (cluster precisa puxar).
-#   docker build -t $REG/sao-jeronimo-rag:demo demo/08-sao-jeronimo/mcp-server
+# Imagem: `sao-jeronimo-rag:demo` é só o placeholder local (kind). No EKS o pod
+# não consegue puxá-la e o RemoteMCPServer fica com 0 tools (issue #6). Depois
+# do `kubectl apply`, rode ./scripts/build-sao-jeronimo.sh: ele faz build/push
+# no ECR e troca a imagem do Deployment pelo digest.
 apiVersion: v1
 kind: Namespace
 metadata:

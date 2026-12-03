@@ -17,6 +17,13 @@
 # provider, after kube-prometheus-stack) cria um service account + token
 # mais estreito e entrega em GRAFANA_SERVICE_ACCOUNT_TOKEN.
 # Image tag pode ser pinada por digest no dia da talk.
+#
+# Host allowlist (causa do "Forbidden", issue #6): o mcp-grafana valida o
+# header Host (proteção contra DNS rebinding) e, sem --allowed-hosts, só
+# aceita localhost/127.0.0.1/[::1]. O kagent chama pelo DNS do Service
+# (grafana-mcp.observability.svc.cluster.local:8000), então o `initialize`
+# volta 403 "Forbidden" e o RemoteMCPServer fica Accepted=False (0 tools).
+# Por isso --allowed-hosts lista exatamente os Hosts do Service. NÃO use "*".
 # GHCR (ghcr.io/grafana/mcp-grafana) returns 403 to anonymous pulls;
 # the published image is on Docker Hub as grafana/mcp-grafana.
 apiVersion: v1
@@ -52,6 +59,8 @@ spec:
             - streamable-http
             - --address
             - 0.0.0.0:8000
+            - --allowed-hosts
+            - grafana-mcp.observability.svc.cluster.local:8000,grafana-mcp.observability.svc.cluster.local,grafana-mcp.observability:8000,grafana-mcp:8000
           env:
             - name: GRAFANA_URL
               value: http://kube-prometheus-stack-grafana.observability.svc.cluster.local
