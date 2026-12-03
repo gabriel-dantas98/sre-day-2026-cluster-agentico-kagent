@@ -43,6 +43,7 @@ config:
           statements:
             - set(attributes["langfuse.metadata.agent"], attributes["gen_ai.main_agent.name"]) where attributes["gen_ai.main_agent.name"] != nil
             - set(attributes["langfuse.metadata.agent"], attributes["service.name"]) where attributes["gen_ai.main_agent.name"] == nil and attributes["service.namespace"] == "kagent" and attributes["service.name"] != "kagent-controller"
+            - set(attributes["langfuse.metadata.component"], "controller") where attributes["service.name"] == "kagent-controller"
         - context: span
           statements:
             - set(attributes["langfuse.session.id"], attributes["gen_ai.conversation.id"]) where attributes["gen_ai.conversation.id"] != nil
@@ -54,6 +55,14 @@ config:
             - set(attributes["langfuse.trace.name"], attributes["gen_ai.agent.name"]) where attributes["langfuse.trace.name"] == nil and attributes["gen_ai.agent.name"] != nil
             - set(attributes["langfuse.trace.tags"], [resource.attributes["gen_ai.main_agent.name"]]) where resource.attributes["gen_ai.main_agent.name"] != nil
             - set(attributes["langfuse.trace.tags"], [attributes["gen_ai.agent.name"]]) where attributes["langfuse.trace.tags"] == nil and attributes["gen_ai.agent.name"] != nil
+    # Remove o ruído do controller: o kagent-controller faz probe de MCP a cada ~5 min e
+    # isso vira um trace raiz "POST /mcp" (sem agente, sem sessão, custo $0) por probe.
+    # Só descarta raízes sem pai; chamadas /mcp dentro de um trace de agente continuam.
+    filter/langfuse_noise:
+      error_mode: ignore
+      traces:
+        span:
+          - 'name == "POST /mcp" and resource.attributes["service.name"] == "kagent-controller" and IsRootSpan()'
   exporters:
     debug:
       verbosity: basic
@@ -73,7 +82,7 @@ config:
     pipelines:
       traces:
         receivers: [otlp]
-        processors: [memory_limiter, transform/langfuse, batch]
+        processors: [memory_limiter, filter/langfuse_noise, transform/langfuse, batch]
         exporters:
           - debug
           # O exporter usa LANGFUSE_OTEL_BASIC (Secret langfuse-otel, gerado em langfuse-init.tf).

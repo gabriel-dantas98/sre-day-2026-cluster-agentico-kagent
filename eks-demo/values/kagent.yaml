@@ -76,6 +76,11 @@ config:
       timeout: 15s
   runtimeDefaults:
     telemetry:
+      # Sem isso o runtime kagent omite gen_ai.input.messages / gen_ai.output.messages
+      # nos spans generate_content e o Langfuse mostra Input/Output como "undefined".
+      # Demo/cluster efêmero: ok. Em produção, avalie o conteúdo sensível (prompts e respostas).
+      # https://kagent.dev/docs/kagent/latest/observability/audit-prompts/
+      captureContent: true
       traces:
         endpoint: http://otel-collector.observability.svc.cluster.local:4317
         protocol: grpc
