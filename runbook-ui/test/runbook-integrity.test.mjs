@@ -5,25 +5,10 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
 import YAML from 'yaml';
+import { cellsFromDoc } from '../lib/runbook-cells.mjs';
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const RUNBOOK_FILE = path.join(ROOT, 'runbook.yaml');
-
-function loadCells(doc) {
-  const seen = new Set();
-  const cells = [];
-  for (const sec of doc.sections || []) {
-    if (!sec.id) throw new Error(`seção sem id: ${JSON.stringify(sec).slice(0, 80)}`);
-    for (const c of sec.cells || []) {
-      if (!c.id) throw new Error(`célula sem id na seção ${sec.id}`);
-      if (seen.has(c.id)) throw new Error(`id duplicado: ${c.id}`);
-      seen.add(c.id);
-      const type = c.type || (c.run ? 'shell' : 'markdown');
-      cells.push({ ...c, type, section: sec.id });
-    }
-  }
-  return cells;
-}
 
 test('runbook.yaml existe e parseia', () => {
   assert.ok(fs.existsSync(RUNBOOK_FILE), RUNBOOK_FILE);
@@ -34,7 +19,7 @@ test('runbook.yaml existe e parseia', () => {
 
 test('ids de célula únicos; shell tem run; chat referencia agentes declarados', () => {
   const doc = YAML.parse(fs.readFileSync(RUNBOOK_FILE, 'utf8'));
-  const cells = loadCells(doc);
+  const cells = cellsFromDoc(doc);
 
   const agentIds = new Set((doc.agents || []).map((a) => a.id));
   const chatAgents = new Set(doc.chat?.agents || []);

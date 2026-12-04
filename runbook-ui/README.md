@@ -44,6 +44,7 @@ Tudo está em `runbook.yaml` (formato no cabeçalho do arquivo). Recarregue a p�
 ```
 runbook-ui/
   server.mjs        # http, SSE, execução, máscara de segredos, A2A, persistência
+  lib/runbook-cells.mjs  # parser flat de células (servidor + npm test)
   runbook.yaml      # células
   start.sh
   public/           # index.html, app.js, style.css, sprites/, fonts/, vendor/ (tokens, components, pixel-icons)
