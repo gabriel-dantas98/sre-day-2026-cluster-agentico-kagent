@@ -9,6 +9,7 @@ import net from 'node:net';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import YAML from 'yaml';
+import { cellsFromDoc } from './lib/runbook-cells.mjs';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const HOST = '127.0.0.1';
@@ -57,19 +58,7 @@ function expandVars(vars) {
 }
 function loadRunbook() {
   const doc = YAML.parse(fs.readFileSync(RUNBOOK_FILE, 'utf8'));
-  const seen = new Set();
-  const cells = [];
-  for (const sec of doc.sections || []) {
-    for (const c of sec.cells || []) {
-      if (!c.id) throw new Error(`célula sem id na seção ${sec.id}`);
-      if (seen.has(c.id)) throw new Error(`id duplicado: ${c.id}`);
-      seen.add(c.id);
-      c.type = c.type || (c.run ? 'shell' : 'markdown');
-      c.section = sec.id;
-      cells.push(c);
-    }
-  }
-  return { doc, cells };
+  return { doc, cells: cellsFromDoc(doc) };
 }
 const publicCell = (c) => {
   const { dry, stdin, ...rest } = c;

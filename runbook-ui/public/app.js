@@ -66,11 +66,6 @@ function lineClass(s, d) {
 }
 
 // ---------- render do output ----------
-function ensureOut(card, st) {
-  let out = $('.out', card);
-  if (!out) return null;
-  return out;
-}
 function paintOut(id) {
   const st = cellState(id), card = $(`[data-cell="${id}"]`);
   if (!card) return;
