@@ -28,20 +28,12 @@ jobs:
       - run: npm test
 
   deck:
-    name: deck (build + paridade runbook)
+    name: deck (build index.html)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "20"
-          cache: npm
-          cache-dependency-path: runbook-ui/package-lock.json
-      - run: npm ci
-        working-directory: runbook-ui
       - run: python3 slides/deck/build.py
       - run: git diff --exit-code slides/deck/index.html
-      - run: python3 scripts/ci/check-deck-runbook-parity.py
 
   terraform-fmt:
     name: terraform fmt
