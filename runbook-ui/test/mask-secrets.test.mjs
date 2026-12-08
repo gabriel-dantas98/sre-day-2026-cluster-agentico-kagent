@@ -14,7 +14,7 @@ test('mask redige padrões conhecidos em texto', () => {
     'openai sk-proj-abcdefghijklmnopqrstuvwxyz',
     'anthropic sk-ant-api03-abcdefghijklmnopqrstuvwxyz',
     'github ghp_12345678901234567890123456789012',
-    'jwt eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.dozjgNryP4J3jVmNHl0w5N_XgL0n3I9PlFUP0THsR8U',
+    `jwt eyJ${'a'.repeat(12)}.${'b'.repeat(12)}.${'c'.repeat(12)}`,
     'aws_secret_access_key = wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY',
     'MY_API_TOKEN=super-secret-value-here',
   ].join('\n');
