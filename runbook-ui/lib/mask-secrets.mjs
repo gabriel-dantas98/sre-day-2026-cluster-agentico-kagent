@@ -10,7 +10,15 @@ function secretValuesFromEnv() {
   return [...out].sort((a, b) => b.length - a.length);
 }
 
+const SENSITIVE_JSON_KEY =
+  /"(?:password|passwd|token|secret|api[_-]?key|access[_-]?token|refresh[_-]?token|client[_-]?secret|credential)"\s*:\s*"(?:[^"\\]|\\.)*"/gi;
+
 const PATTERNS = [
+  [/\bAuthorization:\s*Bearer\s+\S+/gi, 'Authorization: ***'],
+  [
+    SENSITIVE_JSON_KEY,
+    (m) => m.replace(/:\s*"(?:[^"\\]|\\.)*"/, ':"***"'),
+  ],
   [/sk-ant-[A-Za-z0-9_-]{16,}/g, 'sk-ant-***'],
   [/sk-(?:proj-)?[A-Za-z0-9_-]{20,}/g, 'sk-***'],
   [/\b(AKIA|ASIA)[0-9A-Z]{16}\b/g, '$1****************'],
