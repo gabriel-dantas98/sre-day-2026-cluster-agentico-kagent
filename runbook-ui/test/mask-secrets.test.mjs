@@ -69,33 +69,21 @@ test('mask preserva texto inócuo enquanto redige segredos na mesma entrada', ()
   assert.doesNotMatch(out, new RegExp(leaked));
 });
 
-test(
-  'mask redige Authorization Bearer opaco',
-  { skip: 'known gap: currently leaks opaque Bearer tokens' },
-  () => {
+test('mask redige Authorization Bearer opaco', () => {
     const line = fixtureOpaqueBearerLine();
     const out = mask(line);
     assert.notEqual(out, line);
     assert.doesNotMatch(out, /Bearer\s+\S+/);
-  },
-);
+});
 
-test(
-  'mask redige chave password em JSON',
-  { skip: 'known gap: currently leaks sensitive JSON key values' },
-  () => {
+test('mask redige chave password em JSON', () => {
     const line = fixtureJsonSensitiveLine('password');
     const out = mask(line);
     assert.doesNotMatch(out, /"password"\s*:\s*"[^*]/);
-  },
-);
+});
 
-test(
-  'mask redige chave token em JSON',
-  { skip: 'known gap: currently leaks sensitive JSON key values' },
-  () => {
+test('mask redige chave token em JSON', () => {
     const line = fixtureJsonSensitiveLine('token');
     const out = mask(line);
     assert.doesNotMatch(out, /"token"\s*:\s*"[^*]/);
-  },
-);
+});
